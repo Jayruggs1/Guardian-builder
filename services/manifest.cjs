@@ -6,7 +6,7 @@ async function sync({directory,apiKey='',fetcher=fetch,progress=()=>{},force=fal
  progress('Checking official manifest version');
  const metadata=await request('/Platform/Destiny2/Manifest/',{apiKey,fetcher});
  const m=metadata.Response;if(!m?.version||!m.jsonWorldComponentContentPaths?.en)throw Error('Bungie manifest metadata is incomplete');
- if(!force&&old?.version===m.version&&old.schema===2&&old.items?.length)return {...unpack(old),unchanged:true};
+ if(!force&&old?.version===m.version&&old.schema===3&&old.items?.length)return {...unpack(old),unchanged:true};
  const paths=m.jsonWorldComponentContentPaths.en,definitions={},missing=[];
  for(const n of COMPONENTS){
  if(!paths[n]){missing.push(n);continue;}

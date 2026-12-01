@@ -3,7 +3,7 @@
 Choose how you want to play. Get a build, learn why its parts fit, and work toward its armor and weapons.
 
 ## Install
-[Download the Windows installer](https://github.com/Jayruggs1/Guardian-builder/releases/download/v0.8.0/Lightforge-Setup-0.8.0-x64.exe), or get the portable application from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases).
+[Download the Windows installer](https://github.com/Jayruggs1/Guardian-builder/releases/download/v0.8.1/Lightforge-Setup-0.8.1-x64.exe), or get the portable application from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases).
 The installer creates desktop and Start menu shortcuts. Node.js and Git are not needed. Existing users can update in Settings. Builds, notes, farm targets and recorded inventory are preserved.
 
 ## Start with your Guardian
@@ -18,7 +18,7 @@ The dashboard is the home screen: one feature card for your active build, follow
 
 The Guardian portrait stays in the upper-right corner. The large Guardian banner is removed from the Build Guide. The header adapts to smaller windows; the desktop minimum width is 900 pixels.
 
-Open a saved build's Walkthrough tab for the core Exotic, essential and flexible abilities, active set effects, stat priorities, gameplay loop and conditional weapon pairings. Preview the same explanations with Why these choices? before creating a build. Curated Exotic weapon pairings require matching official effect text and respect weapon-type constraints. Legendary alternatives disclose that listed perks are possible rolls. Pairings are optional and do not replace saved gear. A modified core loadout is flagged and tailored loop claims are suppressed.
+Open a saved build's Walkthrough tab for the core Exotic, essential and flexible abilities, active set effects, stat priorities, gameplay loop and conditional weapon pairings. Preview the same explanations with Why these choices? before creating a build. The Build Guide also shows these Exotic recommendations directly under Supporting weapons, alongside Legendary options, with icons, short reasons, activation conditions and clickable acquisition details. Curated Exotic weapon pairings require matching official effect text and respect weapon-type constraints. Legendary alternatives disclose that listed perks are possible rolls. Pairings are optional and do not replace saved gear. A modified core loadout is flagged and tailored loop claims are suppressed.
 
 ## Five main pages
 - **Dashboard:** resume your active build, follow one next step and inspect gear targets. Open My builds here to manage saved loadouts.

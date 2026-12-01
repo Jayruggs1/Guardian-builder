@@ -61,8 +61,14 @@ function render(container,ctx){
  gear.append(fragments.length?Learning.abilityTiles(fragments,learningCtx,true):el('p','Review suggested fragments in Details.'),el('h3','Stats to prioritize'),Learning.statNotes(recipe.stats,learningCtx),el('h3','Weapon perks to look for'),el('p',recipe.perks.join(' · ')));
  loop.append(el('h3','Play loop'));const steps=el('ol');for(const step of recipe.steps)steps.append(el('li',step));loop.append(steps);
  ArmorView.recommended(loop,direction,settings,{...learningCtx,compact:true,change,useSet:ctx.useSet,farmSet:ctx.farmSet,browseSets:ctx.browseSets,modal:ctx.modal});
- const weapons=D.weaponSuggestions(catalog,direction,state.inventory,2);
- if(weapons.length){loop.append(el('h3','Supporting weapons'));for(const w of weapons)loop.append(append(button('',()=>inspect(w.item),'weapon-link'),image(w.item),append(el('span'),el('strong',w.item.name),el('small',w.named?'Optional melee-energy weapon':w.reason||w.matches.join(' · ')))));}
+ const pairings=BuildInsights.pairings(catalog,direction,state.inventory,settings.context);
+ if(pairings.exotics.length||pairings.legendaries.length){
+ const support=el('section',null,'supporting-weapons');support.append(el('h3','Supporting weapons'));
+ if(pairings.exotics.length){support.append(el('h4','Exotic pairings'),el('small','Optional: equip one Exotic weapon alongside your Exotic armor.','muted'));
+ for(const w of pairings.exotics){const link=button('',()=>inspect(w.item),'weapon-link exotic-weapon-link');link.title='Inspect effects and acquisition details';link.append(image(w.item),append(el('span'),el('strong',w.item.name),el('small',w.why),el('small',w.caution,'pairing-condition')));support.append(link);}}
+ if(pairings.legendaries.length){support.append(el('h4','Legendary options'));for(const w of pairings.legendaries)support.append(append(button('',()=>inspect(w.item),'weapon-link legendary-weapon-link'),image(w.item),append(el('span'),el('strong',w.item.name),el('small',w.why))));support.append(el('small','Listed perks are possible rolls; inspect your copy.','muted'));}
+ loop.append(support);
+ }
  columns.append(gear,loop);card.append(columns);
  const details=el('details',null,'guide-details');details.append(el('summary','Details'),el('p',recipe.why),...recipe.cautions.map(s=>el('p',s,'muted')),el('p','Other choices: '+recipe.optional.join(' · '),'muted'),button('Inspect exotic',()=>inspect(armor),'ghost'));
  if(direction.unassigned.length)details.append(el('p','Review: '+direction.unassigned.map(x=>x.name+' ('+x.reason+')').join('; '),'muted'));

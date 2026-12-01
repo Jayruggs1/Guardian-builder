@@ -49,6 +49,14 @@ function roll(item,objective){
 const meritCache=new WeakMap();
 function merit(item,objective){let cache=meritCache.get(item);if(!cache){cache=new Map();meritCache.set(item,cache);}if(cache.has(objective))return cache.get(objective);const weaponFit=choices(item,objective).reduce((n,s)=>n+s.choices[0].matched.length,0);if(item.kind!=='Armor'){cache.set(objective,weaponFit);return weaponFit;}const intrinsic=entries(item).flatMap(s=>s.options.filter(p=>p.hash===s.initial||p.category==='intrinsics'));const value=weaponFit+descriptionFit(intrinsic.map(p=>p.description).join(' '),objective);cache.set(objective,value);return value;}
 function newBuild(){return {id:globalThis.crypto?.randomUUID?.()||String(Date.now()),name:'Untitled build',classType:2,objective:'Melee regeneration',activity:'Solo PvE',difficulty:'Standard',subclassHash:null,abilities:{},equipment:[],mods:[],artifact:[],priorities:['Melee','Grenade','Health'],notes:'',updated:new Date().toISOString()};}
+function fragmentCapacity(build,catalog){
+ const refs=new Map((catalog.references||[]).map(i=>[i.hash,i])),aspects=Object.values(build.abilities||{}).map(h=>refs.get(Number(h))).filter(i=>i&&/aspect/i.test(i.category));
+ if(!aspects.length)return 0;
+ if(aspects.every(a=>Number.isInteger(a.fragmentCapacity)&&a.fragmentCapacity>=0))return aspects.reduce((n,a)=>n+a.fragmentCapacity,0);
+ const stat=(catalog.stats||[]).find(s=>/fragment.*(slot|capacity)|(slot|capacity).*fragment/i.test(s.name));
+ if(!stat)return null;
+ return aspects.reduce((n,a)=>n+(a.investmentStats||[]).filter(s=>s.statTypeHash===stat.hash).reduce((v,s)=>v+s.value,0),0);
+}
 function validate(build,catalog){
  const issues=[],map=new Map(catalog.items.map(i=>[i.hash,i])),selected=build.equipment||[],items=[];
  for(const e of selected){const i=map.get(e.hash);if(!i){issues.push('Missing definition '+e.hash+'; sync game data.');continue;}items.push(i);
@@ -67,8 +75,8 @@ function validate(build,catalog){
  const references=new Map((catalog.references||[]).map(i=>[i.hash,i]));
  const abilityHashes=Object.values(build.abilities||{}).map(Number);if(new Set(abilityHashes).size!==abilityHashes.length)issues.push('A subclass plug is selected more than once.');
  const selectedAbilities=Object.values(build.abilities||{}).map(h=>references.get(Number(h))).filter(Boolean);
- const fragmentStat=(catalog.stats||[]).find(s=>/fragment slots/i.test(s.name));
- if(fragmentStat){const capacity=selectedAbilities.filter(a=>/aspect/i.test(a.category)).reduce((n,a)=>n+(a.investmentStats||[]).filter(s=>s.statTypeHash===fragmentStat.hash).reduce((v,s)=>v+s.value,0),0);if(selectedAbilities.filter(a=>/fragment/i.test(a.category)).length>capacity)issues.push('Fragments exceed the selected aspects\' fragment capacity.');}
+ const capacity=fragmentCapacity(build,catalog);
+ if(capacity!==null&&selectedAbilities.filter(a=>/fragment/i.test(a.category)).length>capacity)issues.push('Fragments exceed the selected aspects\' fragment capacity.');
  return [...new Set(issues)];
 }
 function completeness(build,catalog){const map=new Map(catalog.items.map(i=>[i.hash,i]));return {missingSlots:slots.filter(s=>!build.equipment.some(e=>slot(map.get(e.hash)||{})===s)).map(s=>labels[slots.indexOf(s)]),hasSubclass:!!build.subclassHash};}
@@ -120,8 +128,8 @@ function configuredAbilities(build,catalog){
  const ranked=options.sort((a,b)=>descriptionFit(b.description,result.objective)-descriptionFit(a.description,result.objective)||Number(b.hash===socket.initial)-Number(a.hash===socket.initial)||a.hash-b.hash);
  const choice=ranked.find(i=>!used.has(i.hash));if(choice){result.abilities[socket.index]=choice.hash;used.add(choice.hash);}
  }
- const capacityStat=(catalog.stats||[]).find(s=>/fragment slots/i.test(s.name));
- if(capacityStat){let capacity=Object.values(result.abilities).map(h=>refs.get(Number(h))).filter(Boolean).filter(i=>/aspect/i.test(i.category)).reduce((n,i)=>n+(i.investmentStats||[]).filter(s=>s.statTypeHash===capacityStat.hash).reduce((v,s)=>v+s.value,0),0);
+ let capacity=fragmentCapacity(result,catalog);
+ if(capacity!==null){
  capacity-=Object.values(result.abilities).map(h=>refs.get(Number(h))).filter(i=>i&&/fragment/i.test(i.category)).length;
  for(const {socket,options}of pending){if(capacity<=0)break;const choice=options.sort((a,b)=>descriptionFit(b.description,result.objective)-descriptionFit(a.description,result.objective)||a.hash-b.hash).find(i=>!used.has(i.hash));if(choice){result.abilities[socket.index]=choice.hash;used.add(choice.hash);capacity--;}}
  }
@@ -178,6 +186,6 @@ function simulate(input){
  const shot=damage*buff*debuff,burstTime=Math.max(0,(mag-1)*60/rpm),cycle=mag*60/rpm+reload;
  return {shot,burstDamage:shot*mag,burstTime,sustainedDPS:shot*mag/cycle,totalDamage:shot*reserves,effectiveHealth:hp/(1-dr),assumptions:'User-supplied values; one weapon, constant hit damage, uninterrupted firing, no misses, one independent buff and one debuff. Sustained DPS includes the shot interval at the reload boundary. No game benchmark or automated stacking rule is implied.'};
 }
-const api={gameplayLoops,configuredAbilities,fillMods,descriptionFit,instancePriority,slots,labels,objectives,perkRoles,entries,slot,choices,roll,merit,newBuild,validate,completeness,setBonuses,analyze,generate,score,vault,simulate};
+const api={fragmentCapacity,gameplayLoops,configuredAbilities,fillMods,descriptionFit,instancePriority,slots,labels,objectives,perkRoles,entries,slot,choices,roll,merit,newBuild,validate,completeness,setBonuses,analyze,generate,score,vault,simulate};
 if(typeof module!=='undefined')module.exports=api;else root.Intelligence=api;
 })(globalThis);

@@ -623,7 +623,7 @@ const recipes=[
       "Gambler's Dodge",
       "Vortex Grenade",
       "Snare Bomb",
-      "Moebius Quiver",
+      "Shadowshot: Moebius Quiver",
       "Echo of Persistence",
       "Echo of Obscurity",
       "Echo of Starvation",
@@ -907,12 +907,7 @@ function chooseSubclass(catalog,recipe){
  const allowed=(subclassNames[recipe.element]||[]).map(normalize);
  return (catalog.references||[]).filter(i=>i.itemType===16&&i.classType===recipe.classType&&allowed.includes(normalize(i.name))).sort((a,b)=>(b.sockets?.length||0)-(a.sockets?.length||0)||a.hash-b.hash)[0];
 }
-function fragmentCapacity(catalog,abilities){
- const stat=(catalog.stats||[]).find(s=>/fragment.*(slot|capacity)|(slot|capacity).*fragment/i.test(s.name));
- if(!stat)return null;
- const refs=index(catalog).refs;
- return Object.values(abilities).map(h=>refs.get(h)).filter(i=>i&&/aspect/i.test(i.category)).reduce((n,i)=>n+(i.investmentStats||[]).filter(s=>s.statTypeHash===stat.hash).reduce((v,s)=>v+s.value,0),0);
-}
+function fragmentCapacity(catalog,abilities){return I.fragmentCapacity({abilities},catalog);}
 function bindAbilities(catalog,subclass,required=[],optional=[]){
  const refs=index(catalog).refs,abilities={},missing=[],unassigned=[],used=new Set();
  // Assign scarce pools first. Two requested aspects/fragments may share the same

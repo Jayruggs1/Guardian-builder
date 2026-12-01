@@ -6,7 +6,7 @@ async function sync({directory,apiKey='',fetcher=fetch,progress=()=>{},force=fal
  progress('Checking official manifest version');
  const metadata=await request('/Platform/Destiny2/Manifest/',{apiKey,fetcher});
  const m=metadata.Response;if(!m?.version||!m.jsonWorldComponentContentPaths?.en)throw Error('Bungie manifest metadata is incomplete');
- if(!force&&old?.version===m.version&&old.schema===3&&old.items?.length)return {...unpack(old),unchanged:true};
+ if(!force&&old?.version===m.version&&old.schema===4&&old.items?.length)return {...unpack(old),unchanged:true};
  const paths=m.jsonWorldComponentContentPaths.en,definitions={},missing=[];
  for(const n of COMPONENTS){
  if(!paths[n]){missing.push(n);continue;}
@@ -21,4 +21,5 @@ async function sync({directory,apiKey='',fetcher=fetch,progress=()=>{},force=fal
  await fs.writeFile(file+'.tmp',JSON.stringify(pack(result)));if(old)await fs.copyFile(file,file+'.bak');await fs.rename(file+'.tmp',file);return result;
 }
 async function read(directory){for(const suffix of ['','.bak']){try{const c=JSON.parse(await fs.readFile(path.join(directory,'catalog.json'+suffix),'utf8'));if(Array.isArray(c.items))return unpack(c);}catch{}}return null;}
-module.exports={sync,read};
+function choose(cached,bundled){if(!cached)return bundled;if(bundled&&(bundled.schema||0)>(cached.schema||0))return bundled;return cached;}
+module.exports={sync,read,choose};

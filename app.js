@@ -11,7 +11,7 @@ function status(text){$('status').textContent=text;}
 function panel(title,...children){const n=el('section',null,'panel');if(title)n.append(el('h3',title));return append(n,...children);}
 function notice(text,cls=''){return el('p',text,'notice '+cls);}
 function empty(text){return el('div',text,'empty');}
-function field(text,input){return append(el('label',text),input);}
+function field(text,input){input.setAttribute('aria-label',text);return append(el('label',text),input);}
 function input(value,onchange,{type='text',placeholder=''}={}){const n=el('input');n.type=type;n.value=value??'';n.placeholder=placeholder;n.onchange=()=>run(()=>onchange(n.type==='number'?Number(n.value):n.value));return n;}
 function select(options,value,onchange){const n=el('select');for(const o of options){const pair=Array.isArray(o)?o:[o,o];const opt=el('option',pair[1]);opt.value=pair[0];n.append(opt);}n.value=value??'';n.onchange=()=>run(()=>onchange(n.value));return n;}
 function check(label,value,onchange){const n=el('input');n.type='checkbox';n.checked=!!value;n.onchange=()=>run(()=>onchange(n.checked));return append(el('label',null,'check'),n,el('span',label));}

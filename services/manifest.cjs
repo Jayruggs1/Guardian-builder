@@ -1,12 +1,12 @@
 const fs=require('node:fs/promises'),path=require('node:path');
-const {request,bungieURL}=require('./http.cjs'),{compile,COMPONENTS}=require('../catalog.cjs');
+const {request,bungieURL}=require('./http.cjs'),{compile,COMPONENTS,pack,unpack}=require('../catalog.cjs');
 async function sync({directory,apiKey='',fetcher=fetch,progress=()=>{},force=false}){
  await fs.mkdir(directory,{recursive:true});const file=path.join(directory,'catalog.json');
  let old;try{old=JSON.parse(await fs.readFile(file,'utf8'));}catch{}
  progress('Checking official manifest version');
  const metadata=await request('/Platform/Destiny2/Manifest/',{apiKey,fetcher});
  const m=metadata.Response;if(!m?.version||!m.jsonWorldComponentContentPaths?.en)throw Error('Bungie manifest metadata is incomplete');
- if(!force&&old?.version===m.version&&old.schema===2&&old.items?.length)return {...old,unchanged:true};
+ if(!force&&old?.version===m.version&&old.schema===2&&old.items?.length)return {...unpack(old),unchanged:true};
  const paths=m.jsonWorldComponentContentPaths.en,definitions={},missing=[];
  for(const n of COMPONENTS){
  if(!paths[n]){missing.push(n);continue;}
@@ -18,7 +18,7 @@ async function sync({directory,apiKey='',fetcher=fetch,progress=()=>{},force=fal
  progress('Indexing equipment and official armor set bonuses');
  const result=compile(definitions,m.version);result.missingComponents=missing;
  if(!result.items.length)throw Error('Manifest contained no equipment; previous cache was preserved');
- await fs.writeFile(file+'.tmp',JSON.stringify(result));if(old)await fs.copyFile(file,file+'.bak');await fs.rename(file+'.tmp',file);return result;
+ await fs.writeFile(file+'.tmp',JSON.stringify(pack(result)));if(old)await fs.copyFile(file,file+'.bak');await fs.rename(file+'.tmp',file);return result;
 }
-async function read(directory){for(const suffix of ['','.bak']){try{const c=JSON.parse(await fs.readFile(path.join(directory,'catalog.json'+suffix),'utf8'));if(Array.isArray(c.items))return c;}catch{}}return null;}
+async function read(directory){for(const suffix of ['','.bak']){try{const c=JSON.parse(await fs.readFile(path.join(directory,'catalog.json'+suffix),'utf8'));if(Array.isArray(c.items))return unpack(c);}catch{}}return null;}
 module.exports={sync,read};

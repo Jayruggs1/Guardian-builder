@@ -60,7 +60,8 @@ const roles={
  'Whisper of Rime':'Supports the Frost Armor portion of your selected Stasis setup.'
 };
 function kind(i){if(root.Intelligence.isAspect(i))return 'Aspect';if(root.Intelligence.isFragment(i))return 'Fragment';if(/super/i.test(i.category||i.type||''))return 'Super';if(/grenade/i.test(i.category||i.type||''))return 'Grenade';if(/melee/i.test(i.category||i.type||''))return 'Powered melee';return 'Class ability';}
-function explain(i){
+function explain(i,recipe){
+ if(recipe&&((i.name==='Solar Grenade'&&recipe.exotic!=='Sunbracers')||(i.name==='Storm Grenade'&&recipe.exotic!=='Getaway Artist')))return i.description||'Use this grenade for its listed effect in the selected loop. Match its element and the equipped Aspects.';
  return roles[i.name]||i.description||({Aspect:'An Aspect changes how your subclass works. Equip it in an Aspect slot.',Fragment:'A Fragment adds a smaller subclass effect. The selected Aspects limit how many you can use.',Super:'Your major ability. Save it for an appropriate group or damage window.',Grenade:'Your equipped grenade. Use the exact type required by the build.','Powered melee':'Your equipped powered melee. Meet any hit or final-blow requirement in the play loop.','Class ability':'Your selected class tool. Use it at the point described in the play loop.'})[kind(i)];
 }
 function abilityTiles(items,ctx,compact=false){

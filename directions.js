@@ -894,7 +894,7 @@ function index(catalog){
  if(indexes.has(catalog))return indexes.get(catalog);
  const refs=new Map((catalog.references||[]).map(i=>[i.hash,i])),names=new Map();
  for(const i of [...catalog.items,...(catalog.references||[])]){const key=normalize(i.name);if(!names.has(key))names.set(key,[]);names.get(key).push(i);}
- const value={refs,names};indexes.set(catalog,value);return value;
+ const value={refs,names,weaponCandidates:new Map()};indexes.set(catalog,value);return value;
 }
 function intrinsic(item){
  return [item.description,...I.entries(item).flatMap(s=>s.options.filter(p=>p.hash===s.initial||p.category==='intrinsics'||(s.options.length===1&&/intrinsic/i.test(p.category||''))).map(p=>p.description))].filter(Boolean).join('\n');
@@ -966,17 +966,20 @@ function targetRoll(item,perks,objective){
  return [...chosen.values()].sort((a,b)=>a.socket-b.socket);
 }
 function weaponSuggestions(catalog,direction,inventory=[],limit=8){
- const {recipe}=direction,owned=new Set(inventory.map(i=>i.hash)),result=[];
+ const {recipe}=direction,owned=new Set(inventory.map(i=>i.hash)),cache=index(catalog).weaponCandidates;
+ if(!cache.has(recipe.id)){
+ const result=[],wanted=new Set(recipe.perks.map(normalize));
  for(const item of catalog.items){
  if(item.kind!=='Weapon'||!['Legendary','Exotic'].includes(item.tier))continue;
- const matches=[...new Set(I.entries(item).flatMap(s=>s.options.filter(p=>recipe.perks.some(n=>normalize(n)===normalize(p.name))).map(p=>p.name)))];
+ const matches=[...new Set(I.entries(item).flatMap(s=>s.options.filter(p=>wanted.has(normalize(p.name))).map(p=>p.name)))];
  const named=recipe.weapon&&normalize(item.name)===normalize(recipe.weapon);
  if(!matches.length&&!named)continue;
- const matchingElement=item.damage===recipe.element;
- const value=(named?50:0)+matches.reduce((n,p)=>n+10-recipe.perks.findIndex(k=>normalize(k)===normalize(p)),0)+(matchingElement?5:0)+(owned.has(item.hash)?20:0);
- result.push({item,matches,named:!!named,owned:owned.has(item.hash),value,reason:named?'Optional weapon-driven melee energy engine':matches.join(', ')+(matchingElement?' · matches '+recipe.element:'')});
+ const matchingElement=item.damage===recipe.element,value=(named?50:0)+matches.reduce((n,p)=>n+10-recipe.perks.findIndex(k=>normalize(k)===normalize(p)),0)+(matchingElement?5:0);
+ result.push({item,matches,named:!!named,value,reason:named?'Optional weapon-driven melee energy engine':matches.join(', ')+(matchingElement?' · matches '+recipe.element:'')});
  }
- return result.sort((a,b)=>b.value-a.value||a.item.hash-b.item.hash).slice(0,limit);
+ cache.set(recipe.id,result);
+ }
+ return cache.get(recipe.id).map(w=>({...w,owned:owned.has(w.item.hash),value:w.value+(owned.has(w.item.hash)?20:0)})).sort((a,b)=>b.value-a.value||a.item.hash-b.item.hash).slice(0,limit);
 }
 function wishlistTargets(catalog,direction,inventory=[]){
  const owned=new Set(inventory.map(i=>i.hash)),targets=[];
@@ -992,9 +995,9 @@ function makeBuild(catalog,recipeId,options={},inventory=[]){
  const direction=resolve(catalog,recipe,inventory);
  if(!direction.available)throw Error(direction.problems.join(' '));
  const goal=options.goal||recipe.goals[0];if(!recipe.goals.includes(goal))throw Error('Direction does not support that goal');
- const ownedOnly=options.ownership==='owned',ownedPreferred=options.ownership==='prefer'||ownedOnly;
+ const ownedOnly=false,ownedPreferred=options.ownership==='prefer'||options.ownership==='owned';
  const anchorInstance=inventory.find(i=>i.hash===direction.armor.hash);
- if(ownedOnly&&!anchorInstance)throw Error('The required exotic is not in your recorded inventory');
+ if(options.ownership==='owned'&&!anchorInstance)throw Error('The required exotic is not in your recorded inventory');
  const seed=I.newBuild();Object.assign(seed,{name:recipe.title,classType:recipe.classType,objective:goals.find(g=>g.id===goal).objective,subclassHash:direction.subclass.hash,abilities:direction.abilities,priorities:recipe.stats,equipment:[{hash:direction.armor.hash,instanceId:anchorInstance?.instanceId,perks:[],locked:true,reason:recipe.why}],activity:options.context?.startsWith('team')?'General PvE':'Solo PvE',difficulty:options.context?.endsWith('endgame')?'Master':'Standard',ownedOnly,ownedPreferred,guide:{id:recipe.id,goal,title:recipe.title,element:recipe.element,exotic:recipe.exotic,steps:recipe.steps,cautions:recipe.cautions,required:recipe.required,optional:recipe.optional,unassigned:direction.unassigned,manifest:catalog.version,verified:catalog.updated,evidence:'Curated direction with official socket checks'},notes:recipe.why+'\n\nGameplay loop:\n'+recipe.steps.map((s,i)=>(i+1)+'. '+s).join('\n')});
  Object.assign(seed,I.configuredAbilities(seed,catalog));
  const suggestions=weaponSuggestions(catalog,{...direction,goal},inventory,100);

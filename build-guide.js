@@ -50,7 +50,7 @@ function render(container,ctx){
  config.append(el('h3','What to equip'),definitionRow('Subclass',subclass.name,()=>inspect(subclass)),definitionRow('Core exotic',armor.name,()=>inspect(armor)));
  for(const name of recipe.required){const selected=Object.values(direction.abilities).map(h=>ctx.def(h)).find(i=>i&&D.normalize(i.name)===D.normalize(name));config.append(definitionRow('Ability / aspect',selected?.name||name,selected?()=>inspect(selected):null));}
  config.append(el('h3','Stat priorities'),el('p',recipe.stats.join(' → ')),el('h3','Weapon perks to pursue'),el('p',recipe.perks.join(' · ')));
- if(recipe.weapon)config.append(el('p',recipe.weapon+' is an optional exotic weapon engine, not a required second exotic armor piece.','muted'));
+ if(recipe.weapon)config.append(el('p','Optional weapon: '+recipe.weapon+'. Use it for melee recovery, or use a Pugilist legendary to leave your exotic weapon slot free.','muted'));
  loop.append(el('h3','How to play it'));const steps=el('ol',null,'guide-steps');for(const step of recipe.steps)steps.append(el('li',step));loop.append(steps,el('h3','When this loop struggles'));for(const caution of recipe.cautions)loop.append(el('p',caution,'muted'));columns.append(config,loop);card.append(columns);
  const options=el('details');options.append(el('summary','Suggested fragments and other supporting abilities'),el('p',recipe.optional.join(' · ')));
  if(direction.unassigned.length)options.append(notice('Some supporting selections remain a checklist: '+direction.unassigned.map(x=>x.name+' ('+x.reason+')').join('; ')));

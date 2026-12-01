@@ -46,7 +46,8 @@ function roll(item,objective){
  // Exactly one plug per socket. Alternatives in one column never become simultaneous perks.
  return choices(item,objective).map(s=>({socket:s.index,hash:s.choices[0].hash,name:s.choices[0].name,description:s.choices[0].reason,alternatives:s.choices.slice(1),evidence:'Heuristic role match'}));
 }
-function merit(item,objective){const weaponFit=choices(item,objective).reduce((n,s)=>n+s.choices[0].matched.length,0);if(item.kind!=='Armor')return weaponFit;const intrinsic=entries(item).flatMap(s=>s.options.filter(p=>p.hash===s.initial||p.category==='intrinsics'));return weaponFit+descriptionFit(intrinsic.map(p=>p.description).join(' '),objective);}
+const meritCache=new WeakMap();
+function merit(item,objective){let cache=meritCache.get(item);if(!cache){cache=new Map();meritCache.set(item,cache);}if(cache.has(objective))return cache.get(objective);const weaponFit=choices(item,objective).reduce((n,s)=>n+s.choices[0].matched.length,0);if(item.kind!=='Armor'){cache.set(objective,weaponFit);return weaponFit;}const intrinsic=entries(item).flatMap(s=>s.options.filter(p=>p.hash===s.initial||p.category==='intrinsics'));const value=weaponFit+descriptionFit(intrinsic.map(p=>p.description).join(' '),objective);cache.set(objective,value);return value;}
 function newBuild(){return {id:globalThis.crypto?.randomUUID?.()||String(Date.now()),name:'Untitled build',classType:2,objective:'Melee regeneration',activity:'Solo PvE',difficulty:'Standard',subclassHash:null,abilities:{},equipment:[],mods:[],artifact:[],priorities:['Melee','Grenade','Health'],notes:'',updated:new Date().toISOString()};}
 function validate(build,catalog){
  const issues=[],map=new Map(catalog.items.map(i=>[i.hash,i])),selected=build.equipment||[],items=[];

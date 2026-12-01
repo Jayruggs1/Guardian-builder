@@ -1,6 +1,6 @@
 # Lightforge
 
-Local Windows desktop workbench for Destiny 2. Version 0.3.0 is a preview with explicit evidence labels; it is not the complete advanced product described in the project brief.
+Local Windows desktop workbench for Destiny 2. Version 0.3.1 is a preview with explicit evidence labels; it is not the complete advanced product described in the project brief.
 
 ## Install
 Download the x64 NSIS installer from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases). Run it to install Lightforge, desktop and Start menu shortcuts, and the uninstaller. The portable executable requires no installation. Node.js and Git are not required by end users. No signing certificate is configured, so Windows SmartScreen may warn about an unrecognized publisher.
@@ -9,8 +9,8 @@ Download the x64 NSIS installer from [Releases](https://github.com/Jayruggs1/Gua
 - Official manifest ingestion, version checks, equipment hashes, valid socket pools, stats, acquisition text, subclasses, plug definitions, activities, armor set pieces and official bonuses.
 - Bundled definitions for first-run offline use. Background refresh with recoverable cache; saved builds are not deleted by sync.
 - Named build editing, duplication, import/export, locks, eight equipment slots, subclass socket selection, armor socket selection, mod energy checks, class/exotic/perk validation.
-- Deterministic equipment alternatives with owned-only/preferred constraints. Purpose-specific weapon-perk suggestions preserve socket columns and explain role evidence.
-- Description-grounded elemental associations and supported trigger relationships. Actual armor set activation thresholds.
+- Deterministic equipment alternatives with owned-only/preferred constraints, stat-priority instance selection, and optional ability/mod socket filling. Purpose-specific weapon-perk suggestions preserve socket columns and explain role evidence.
+- Versioned text-guarded mechanical rules, conditional feedback paths, elemental associations and supported trigger relationships. Actual armor set activation thresholds.
 - SQLite local workspace; workspace backup/restore; migration of the original 0.2 browser build/wishlist.
 - Wishlist target sockets, tiers, archetypes, priorities, acquired status, source grouping and missing-build-component planning.
 - Public Bungie OAuth in the system browser with callback state validation, encrypted credentials/tokens, memberships, characters, real inventory/socket/stat ingestion.

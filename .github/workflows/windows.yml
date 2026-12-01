@@ -36,14 +36,42 @@ jobs:
         run: |
           $app = Start-Process -FilePath '.\dist\win-unpacked\Lightforge.exe' -ArgumentList '--smoke-test' -PassThru -Wait -WindowStyle Hidden
           if ($app.ExitCode -ne 0) { throw 'Packaged application failed smoke test' }
+      - name: Verify silent install, shortcuts, installed startup and uninstall
+        shell: pwsh
+        run: |
+          $installDir = Join-Path $env:RUNNER_TEMP 'Lightforge-installed'
+          $installer = (Get-ChildItem 'dist/Lightforge-Setup-*.exe' | Select-Object -First 1).FullName
+          $setup = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$installDir") -PassThru -Wait -WindowStyle Hidden
+          if ($setup.ExitCode -ne 0) { throw "Installer exited $($setup.ExitCode)" }
+          $installedExe = Join-Path $installDir 'Lightforge.exe'
+          if (!(Test-Path -LiteralPath $installedExe)) { throw 'Installed application is missing' }
+          foreach ($folder in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
+            if (!(Test-Path -LiteralPath (Join-Path $folder 'Lightforge.lnk'))) { throw "Shortcut missing in $folder" }
+          }
+          $app = Start-Process -FilePath $installedExe -ArgumentList '--smoke-test' -WorkingDirectory $env:GITHUB_WORKSPACE -PassThru -Wait -WindowStyle Hidden
+          if ($app.ExitCode -ne 0) { throw 'Installed application failed smoke test' }
+          $uninstaller = (Get-ChildItem -LiteralPath $installDir -Filter '*Uninstall*.exe' | Select-Object -First 1).FullName
+          if (!$uninstaller) { throw 'Uninstaller missing' }
+          $remove = Start-Process -FilePath $uninstaller -ArgumentList '/S' -PassThru -Wait -WindowStyle Hidden
+          if ($remove.ExitCode -ne 0) { throw "Uninstaller exited $($remove.ExitCode)" }
+          for ($i = 0; $i -lt 20 -and (Test-Path -LiteralPath $installedExe); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path -LiteralPath $installedExe) { throw 'Uninstaller did not remove application' }
+      - name: Calculate release checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem 'dist/*.exe' | ForEach-Object {
+            $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)"
+          } | Set-Content -LiteralPath 'dist/SHA256SUMS.txt' -Encoding utf8
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Lightforge-Windows
           path: |
             dist/*.exe
-            dist/*.yml
+            dist/latest.yml
             dist/*.blockmap
+            dist/SHA256SUMS.txt
             smoke.png
             package-lock.json
       - name: Publish tested preview
@@ -58,5 +86,5 @@ jobs:
             gh release create $tag --target ${{ github.sha }} --title "Lightforge $version Preview" --prerelease --notes-file RELEASE_NOTES.md
             if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
           }
-          gh release upload $tag dist/*.exe dist/*.yml dist/*.blockmap --clobber
+          gh release upload $tag dist/*.exe dist/latest.yml dist/*.blockmap dist/SHA256SUMS.txt --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Release asset upload failed' }

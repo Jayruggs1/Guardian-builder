@@ -1,13 +1,13 @@
 # Scope and unresolved data limitations
 
-Version 0.3.0 is an installable equipment and build workbench preview, not completion of every item in the supplied full-product specification.
+Version 0.3.1 is an installable equipment and build workbench preview, not completion of every item in the supplied full-product specification.
 
 | Area | Current behavior | Remaining work |
 | --- | --- | --- |
 | Manifest | Official equipment, sockets, subclass plugs, activities, armor sets/bonuses | Full vendor, collection tree, artifact season rules and presentation relationships |
 | Weapons | Valid-column purpose suggestions, official stats and descriptions | Curated per-version god rolls, enhanced-roll equivalence, measured frame/RPM/DPS models |
 | Armor | Set bonuses, class/slot restrictions, instance stats/tier | Full archetype/tuning distributions and nonlinear modern-stat cooldown rules |
-| Generator | Deterministic legal equipment alternatives; locks and ownership | Complete ability/mod/artifact optimization, exhaustive armor-instance search, objective-weighted measured scores |
+| Generator | Deterministic equipment alternatives; locks, ownership, optional legal-pool ability/mod filling | Complete ability/mod/artifact optimization, exhaustive armor-instance search, objective-weighted measured scores |
 | Mechanics | Selected-description keyword associations and a small verified-description trigger rule set | Full structured effects database, stacking/cooldown graphs, proven feedback-loop detection |
 | Scores | Qualitative role evidence with explicit heuristic label | Verified measurements for each requested scoring dimension |
 | Farming | Official collectible strings, source grouping and priorities | Verified encounter loot tables, weekly rotations, present farmability and drop rates |
@@ -17,7 +17,7 @@ Version 0.3.0 is an installable equipment and build workbench preview, not compl
 | Simulator | User-input constant-damage firing and effective-health calculations | Authoritative weapon/ability damage and regeneration datasets, automatic buff stacking |
 | Meta | Definition coverage and freshness | Live popularity and performance data; no invented meta rankings |
 | Validation | Class, equipment slots, exotic count, valid socket membership, armor energy, fragment capacity where published | Unlock requirements, all plug insertion rules, artifact budget, exotic class-item combination restrictions |
-| Distribution | Unsigned x64 installer, portable executable, update integration | Code signing and clean-VM interactive install/uninstall testing |
+| Distribution | Unsigned x64 installer, portable executable, update integration | Code signing and interactive install/uninstall testing on multiple Windows versions |
 
 A generator output with empty ability or armor-mod sockets is an equipment candidate, not a complete endgame loadout. Unknown values and unverified conditions are labeled in the interface. No automatic item deletion exists.
 

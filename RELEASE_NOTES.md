@@ -1,6 +1,6 @@
-Lightforge 0.3.0 Preview
+Lightforge 0.3.1 Preview
 
-A Windows equipment and build workbench with bundled official Bungie definitions, named local builds, valid-column weapon roll suggestions, armor set bonuses, equipment alternatives, farming goals, public Bungie account integration, vault review, comparison and measured-input calculators.
+A Windows equipment and build workbench with bundled official Bungie definitions, named local builds, valid-column weapon roll suggestions, armor set bonuses, equipment alternatives with optional ability/mod filling, conditional gameplay cycles, farming goals, public Bungie account integration, vault review, comparison and measured-input calculators.
 
 Download the x64 NSIS installer for desktop/Start menu shortcuts and uninstall support, or choose the portable executable.
 

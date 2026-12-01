@@ -1,6 +1,6 @@
 {
   "name": "lightforge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Destiny 2 buildcrafting companion",
   "main": "main.cjs",
   "scripts": {
@@ -22,7 +22,8 @@
       "app.js",
       "style.css",
       "catalog.cjs",
-      "package.json"
+      "package.json",
+      "engine.js"
     ],
     "win": {
       "target": "nsis"

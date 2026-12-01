@@ -10,9 +10,9 @@ ipcMain.handle('catalog:sync',async()=>{
  const m=await req(base+'/Platform/Destiny2/Manifest/');
  const manifest=m.Response;if(!manifest)throw Error(m.Message||'Manifest unavailable');
  const paths=manifest.jsonWorldComponentContentPaths.en;
- const names=['DestinyInventoryItemDefinition','DestinyCollectibleDefinition','DestinyItemCategoryDefinition'];
- const [items,collectibles,categories]=await Promise.all(names.map(n=>req(new URL(paths[n],base).href)));
- const catalog={version:manifest.version,updated:new Date().toISOString(),items:normalize(items,collectibles,categories)};
+ const names=['DestinyInventoryItemDefinition','DestinyCollectibleDefinition','DestinyItemCategoryDefinition','DestinyPlugSetDefinition','DestinyStatDefinition','DestinyDamageTypeDefinition'];
+ const [items,collectibles,categories,plugSets,stats,damageTypes]=await Promise.all(names.map(n=>req(new URL(paths[n],base).href)));
+ const catalog={version:manifest.version,updated:new Date().toISOString(),items:normalize(items,collectibles,categories,plugSets,stats,damageTypes)};
  await fs.writeFile(cache()+'.tmp',JSON.stringify(catalog));await fs.rename(cache()+'.tmp',cache());return catalog;
 });
 app.whenReady().then(()=>{const win=new BrowserWindow({width:1440,height:950,minWidth:900,minHeight:650,backgroundColor:'#10121a',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());win.loadFile('index.html')});

@@ -57,7 +57,7 @@ function buildLab(c){
  c.append(append(el('div',null,'toolbar'),button('All saved builds',()=>{active=null;render();},'ghost'),button('Change goal',()=>{state.settings.guide={...state.settings.guide,classType:b.classType,goal:b.guide?.goal||(/Grenade/.test(b.objective)?'grenade':/Melee/.test(b.objective)?'melee':'heal'),element:'',directionId:null};persist();goto('guide');},'ghost')));
  const top=panel(null,el('h2',b.name),el('p',b.guide?b.guide.element+' · '+b.guide.exotic:([def(b.subclassHash)?.name,b.objective].filter(Boolean).join(' · ')),'gold-text'));
  if(b.guide?.steps?.length){top.append(el('h3','Play loop'));const steps=el('ol');for(const s of b.guide.steps)steps.append(el('li',s));top.append(steps);}
- const abilities=Object.values(b.abilities||{}).map(def).filter(Boolean),nonFragments=abilities.filter(i=>!/fragment/i.test(i.category)),fragments=abilities.filter(i=>/fragment/i.test(i.category));
+ const abilities=Object.values(b.abilities||{}).map(def).filter(Boolean),nonFragments=abilities.filter(i=>!Intelligence.isFragment(i)),fragments=abilities.filter(i=>Intelligence.isFragment(i));
  if(nonFragments.length)top.append(el('h3','Abilities'),el('p',nonFragments.map(i=>i.name).join(' · ')));
  if(fragments.length)top.append(el('h3','Fragments'),el('p',fragments.map(i=>i.name).join(' · ')));
  top.append(el('h3','Stats'),el('p',(b.priorities||[]).join(' → ')));c.append(top);

@@ -1,20 +1,36 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {unpack}=require('../catalog.cjs'),D=require('../directions.js'),I=require('../intelligence.js');
-const catalog=unpack(JSON.parse(fs.readFileSync(path.join(__dirname,'../data/catalog.json'),'utf8'))),report={manifest:catalog.version,recipes:[],cases:[]};
-for(const recipe of D.recipes){const r=D.resolve(catalog,recipe);report.recipes.push({id:recipe.id,available:r.available,problems:r.problems,subclass:r.subclass?.name,exotic:r.armor?.name,fragmentCapacity:r.capacity,selected:Object.values(r.abilities).map(h=>catalog.references.find(i=>i.hash===h)?.name),unassigned:r.unassigned});}
+const catalog=unpack(JSON.parse(fs.readFileSync(path.join(__dirname,'../data/catalog.json'),'utf8'))),report={manifest:catalog.version,focuses:D.goals.length,recipes:[],cases:[]};
 let failure=false;
-for(const classType of [0,1,2])for(const goal of D.goals.map(g=>g.id))for(const context of ['solo','team','solo-endgame','team-endgame']){
- try{const options={classType,goal,context,ownership:'all'},r=D.recommend(catalog,options);assert.ok(r.directions.length,'No checked direction for '+classType+'/'+goal+'/'+context);
- const build=D.makeBuild(catalog,r.directions[0].recipe.id,options);assert.equal(build.equipment.length,8);assert.deepEqual(I.validate(build,catalog),[]);assert.equal(build.classType,classType);
- const selectedAbilities=Object.values(build.abilities).map(h=>catalog.references.find(i=>i.hash===h)).filter(Boolean);
- const selectedFragments=selectedAbilities.filter(i=>/fragment/i.test(i.category));
- assert.ok(selectedFragments.length>0,'Expected recommended fragments to be selected');
- assert.ok(selectedFragments.length<=I.fragmentCapacity(build,catalog),'Fragment capacity exceeded');
- const exotic=build.equipment.map(e=>catalog.items.find(i=>i.hash===e.hash)).find(i=>i.kind==='Armor'&&i.tier==='Exotic');assert.equal(exotic.hash,r.directions[0].armor.hash);
- report.cases.push({classType,goal,context,recommended:r.directions[0].recipe.id,valid:true});
- }catch(e){failure=true;report.cases.push({classType,goal,context,error:e.message});}
+function check(recipeId,options,label){
+ try{
+ const recipe=D.recipeForGoal(D.recipes.find(r=>r.id===recipeId),options.goal,options.secondary),resolved=D.resolve(catalog,recipe);
+ assert.ok(resolved.available,resolved.problems.join(' '));
+ const build=D.makeBuild(catalog,recipeId,options);assert.equal(build.equipment.length,8);assert.deepEqual(I.validate(build,catalog),[]);assert.equal(build.classType,options.classType);
+ const selected=Object.values(build.abilities).map(h=>catalog.references.find(i=>i.hash===h)).filter(Boolean),fragments=selected.filter(i=>I.isFragment(i));
+ assert.ok(fragments.length>0,'Expected recommended fragments');assert.ok(fragments.length<=I.fragmentCapacity(build,catalog),'Fragment capacity exceeded');
+ for(const name of recipe.required)assert.ok(selected.some(p=>D.normalize(p.name)===D.normalize(name)),'Required ability not selected: '+name);
+ const exotic=build.equipment.map(e=>catalog.items.find(i=>i.hash===e.hash)).find(i=>i.kind==='Armor'&&i.tier==='Exotic');assert.equal(exotic.hash,resolved.armor.hash);
+ if(recipe.weaponTypes)assert.ok(build.equipment.some(e=>{const item=catalog.items.find(i=>i.hash===e.hash);return e.locked&&item?.kind==='Weapon'&&recipe.weaponTypes.some(t=>D.normalize(item.type).includes(D.normalize(t)))&&(!recipe.weaponAmmo||item.ammo===recipe.weaponAmmo);}));
+ report.cases.push({label,...options,recommended:recipeId,valid:true});
+ }catch(e){failure=true;report.cases.push({label,...options,recommended:recipeId,error:e.message});}
+}
+for(const recipe of D.recipes){
+ const r=D.resolve(catalog,recipe);report.recipes.push({id:recipe.id,available:r.available,problems:r.problems,subclass:r.subclass?.name,exotic:r.armor?.name});
+ check(recipe.id,{classType:recipe.classType,goal:recipe.goals[0],context:recipe.mode==='pvp'?'pvp':'solo'},'profile');
+}
+for(const classType of [0,1,2])for(const goal of D.supportedGoals(classType).map(g=>g.id)){
+ const contexts=goal==='pvp'?['pvp']:['solo',...(['heal','grenade','melee'].includes(goal)?['team','solo-endgame','team-endgame']:[])];
+ for(const context of contexts){
+ const options={classType,goal,context,ownership:'all'},r=D.recommend(catalog,options);
+ if(!r.directions.length){failure=true;report.cases.push({...options,error:'No checked direction offered'});continue;}
+ check(r.directions[0].recipe.id,options,'focus');
+ }
+}
+for(const options of [{classType:2,goal:'grenade',secondary:'devour'},{classType:1,goal:'suspend',element:'Strand'},{classType:1,goal:'class_ability',secondary:'suspend',element:'Strand'}]){
+ const r=D.recommend(catalog,options);if(!r.directions.length){failure=true;report.cases.push({...options,error:'No combined direction'});continue;}check(r.directions[0].recipe.id,options,'combination');
 }
 fs.writeFileSync(path.join(__dirname,'../direction-audit.json'),JSON.stringify(report,null,2));
 for(const recipe of report.recipes)console.log('DIRECTION '+JSON.stringify(recipe));
 console.log('DIRECTION_CASES '+JSON.stringify(report.cases));
-if(failure)process.exitCode=1;else console.log('DIRECTIONS_LIVE_OK '+report.cases.length+' generated class/goal/context builds');
+if(failure)process.exitCode=1;else console.log('DIRECTIONS_LIVE_OK '+report.cases.length+' generated profile/focus/context builds');

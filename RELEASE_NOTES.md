@@ -1,11 +1,15 @@
-Lightforge 0.4.1: Less clutter
+Lightforge 0.5.0: More build choices
 
-Four pages: Build for me, My builds, Farm list, and Settings.
+Choose from 31 grouped focuses, including healing, survivability, team support, grenade and melee engines, Super generation, boss damage, burst and sustained damage, weapon engines, ammo support, crowd control, elemental effects, Prismatic / Transcendence and PvP dueling.
 
-The main screen shows one recommended build with its essential abilities, fragments, stat priorities, weapon perks, and play loop. Class and play context stay visible. Ownership and subclass filters are under More options. Alternative directions use one selector. Source notes and caveats live under Details.
+The catalog now has 60 curated build directions across all three classes and all six subclasses. Each class offers the focuses for which it has a checked direction. Unsupported choices are marked clearly.
 
-Saved builds open to a readable loadout. Manual socket editing is under Edit loadout. Farming and wishlist screens are combined. The dashboard, encyclopedia navigation, tier lists, meta tracker, simulator, vault analysis, comparison screens, metrics and repeated descriptions are removed from the interface.
+Add an optional secondary focus under More options. Compatible combinations are prioritized. If the current preferences have no checked combination, the guide says so and shows the primary focus.
 
-Saved builds, farm goals, inventory, credentials, import/export, updates and the recommendation engine are preserved. Inventory tools are in Settings. No saved user data is deleted.
+Weapon-specific directions lock a compatible weapon type into the created loadout. Suspend variants actually select Shackle Grenade. Stasis aspects and fragments use their official legacy socket categories and fragment capacities. Wormhusk Crown and Shinobu's Vow instructions reflect their current reworked effects.
 
-Download the Windows x64 installer or portable executable. The unsigned installer may trigger Windows SmartScreen.
+The compact four-page interface remains. Saved builds, notes, farming targets, inventory and credentials are preserved.
+
+Validation includes unit tests, browser workflow checks, live official-manifest build audits, packaged startup, silent installation, shortcuts and uninstallation.
+
+Install using the Windows x64 setup executable, or update from Settings.

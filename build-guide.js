@@ -2,17 +2,34 @@
 'use strict';
 function render(container,ctx){
  const {D,catalog,state,el,append,button,panel,field,select,notice,empty,chip,image,inspect,persist}=ctx;
- const settings={classType:2,goal:'melee',context:'solo',ownership:'all',element:'',...(state.settings.guide||{})};
- const change=(key,value)=>{settings[key]=value;if(key!=='directionId')delete settings.directionId;state.settings.guide={...settings};persist();ctx.rerender();};
+ const settings={classType:2,goal:'melee',context:'solo',ownership:'all',element:'',secondary:'',...(state.settings.guide||{})};
+ const supported=new Set(D.supportedGoals(settings.classType).map(g=>g.id));
+ if(!supported.has(settings.goal))settings.goal='balanced';
+ const focusSelect=(value,secondary=false)=>{
+ const control=el('select');if(secondary)control.append(new Option('No secondary focus',''));
+ const groups=new Map();
+ for(const goal of D.goals){
+ if(secondary&&(goal.id===settings.goal||goal.id==='pvp'))continue;
+ if(!groups.has(goal.group)){const group=el('optgroup');group.label=goal.group;groups.set(goal.group,group);control.append(group);}
+ const option=new Option(goal.label+(supported.has(goal.id)?'':' (no checked plan for this class)'),goal.id);option.disabled=!supported.has(goal.id);groups.get(goal.group).append(option);
+ }
+ control.value=value;control.onchange=()=>change(secondary?'secondary':'goal',control.value);return control;
+ };
+ const change=(key,value)=>{settings[key]=value;
+ if(key==='goal'){if(value==='pvp'){settings.context='pvp';settings.secondary='';}else if(settings.context==='pvp')settings.context='solo';if(settings.secondary===value)settings.secondary='';}
+ if(key==='context'&&value==='pvp'){settings.goal='pvp';settings.secondary='';}
+ if(key==='context'&&value!=='pvp'&&settings.goal==='pvp')settings.goal='balanced';
+ if(key==='classType'){const available=new Set(D.supportedGoals(value).map(g=>g.id));if(!available.has(settings.goal))settings.goal='balanced';if(!available.has(settings.secondary))settings.secondary='';}
+ if(key!=='directionId')delete settings.directionId;state.settings.guide={...settings};persist();ctx.rerender();};
  const controls=el('div',null,'guide-controls');
  controls.append(field('Guardian class',select([[2,'Warlock'],[0,'Titan'],[1,'Hunter']],settings.classType,v=>change('classType',Number(v)))),
- field('Where will you play?',select([['solo','Solo PvE'],['team','Fireteam PvE'],['solo-endgame','Harder solo PvE'],['team-endgame','Harder fireteam PvE']],settings.context,v=>change('context',v))));
+ field('Where will you play?',select([['solo','Solo PvE'],['team','Fireteam PvE'],['solo-endgame','Harder solo PvE'],['team-endgame','Harder fireteam PvE'],['pvp','Crucible / PvP']],settings.context,v=>change('context',v))));
  const options=el('details',null,'guide-options');options.open=!!ctx.ui.guideOptions;options.ontoggle=()=>ctx.ui.guideOptions=options.open;
- options.append(el('summary','More options'),field('Equipment preference',select([['all','Any gear'],['prefer','Prefer exotics I own'],['owned','Only exotics I own']],settings.ownership,v=>change('ownership',v))),
+ options.append(el('summary','More options'),field('Secondary focus',focusSelect(settings.secondary,true)),field('Equipment preference',select([['all','Any gear'],['prefer','Prefer exotics I own'],['owned','Only exotics I own']],settings.ownership,v=>change('ownership',v))),
  field('Subclass preference',select([['','Choose for me'],['Solar','Solar'],['Void','Void'],['Arc','Arc'],['Stasis','Stasis'],['Strand','Strand'],['Prismatic','Prismatic']],settings.element,v=>change('element',v))));
  controls.append(options);container.append(controls);
- const goals=el('div',null,'guide-goals');
- for(const goal of D.goals){const b=button(goal.label,()=>change('goal',goal.id),'guide-goal'+(settings.goal===goal.id?' selected':''));b.setAttribute('aria-pressed',String(settings.goal===goal.id));goals.append(b);}
+ const goals=el('div',null,'guide-focus');
+ goals.append(field('What should this build focus on?',focusSelect(settings.goal)),el('small',supported.size+' build focuses for this class. Choose a second focus in More options.','muted'));
  container.append(goals);
  if(!catalog.items.length){container.append(empty('Sync gear to get build recommendations.'));return;}
  if(settings.ownership!=='all'&&!state.inventory.length){
@@ -26,6 +43,7 @@ function render(container,ctx){
  if(settings.ownership==='owned')container.append(button('Show directions to farm',()=>change('ownership','all')));
  if(result.blocked.length){const why=el('details');why.append(el('summary','Why?'));for(const d of result.blocked)why.append(el('p',d.recipe.title+': '+d.problems.join(' ')));container.append(why);}return;
  }
+ if(settings.secondary)container.append(notice(result.secondaryMatched?'Prioritizing builds that cover both focuses.':'No checked combination covers both focuses with these preferences. Showing the primary focus.'));
  const direction=result.directions.find(d=>d.recipe.id===settings.directionId)||result.directions[0],{recipe,armor}=direction;
  const card=el('section',null,'panel direction-card recommended');
  card.append(append(el('div',null,'direction-title'),image(armor,'detail-icon'),append(el('div'),el('h2',recipe.title),el('p',recipe.element+' · '+armor.name,'gold-text'))));
@@ -33,15 +51,15 @@ function render(container,ctx){
  card.append(append(el('div',null,'row direction-actions'),button('Create this build',()=>ctx.create(recipe.id,settings),'primary'),button('Farm missing gear',()=>ctx.farm(direction,settings)),direction.ownedAnchor?chip('Exotic owned','green'):null));
  const columns=el('div',null,'two'),gear=el('div'),loop=el('div');
  gear.append(el('h3','Equip'),el('p',recipe.required.join(' · ')),el('h3','Fragments'));
- const fragments=Object.values(direction.abilities).map(h=>ctx.def(h)).filter(i=>i&&/fragment/i.test(i.category));
+ const fragments=Object.values(direction.abilities).map(h=>ctx.def(h)).filter(i=>i&&Intelligence.isFragment(i));
  gear.append(el('p',fragments.length?fragments.map(i=>i.name).join(' · '):'Review suggested fragments in Details.'),el('h3','Stats'),el('p',recipe.stats.join(' → ')),el('h3','Weapon perks'),el('p',recipe.perks.join(' · ')));
  loop.append(el('h3','Play loop'));const steps=el('ol');for(const step of recipe.steps)steps.append(el('li',step));loop.append(steps);
  const weapons=D.weaponSuggestions(catalog,direction,state.inventory,2);
- if(weapons.length){loop.append(el('h3','Supporting weapons'));for(const w of weapons)loop.append(append(button('',()=>inspect(w.item),'weapon-link'),image(w.item),append(el('span'),el('strong',w.item.name),el('small',w.named?'Optional melee-energy weapon':w.matches.join(' · ')))));}
+ if(weapons.length){loop.append(el('h3','Supporting weapons'));for(const w of weapons)loop.append(append(button('',()=>inspect(w.item),'weapon-link'),image(w.item),append(el('span'),el('strong',w.item.name),el('small',w.named?'Optional melee-energy weapon':w.reason||w.matches.join(' · ')))));}
  columns.append(gear,loop);card.append(columns);
  const details=el('details',null,'guide-details');details.append(el('summary','Details'),el('p',recipe.why),...recipe.cautions.map(s=>el('p',s,'muted')),el('p','Other choices: '+recipe.optional.join(' · '),'muted'),button('Inspect exotic',()=>inspect(armor),'ghost'));
  if(direction.unassigned.length)details.append(el('p','Review: '+direction.unassigned.map(x=>x.name+' ('+x.reason+')').join('; '),'muted'));
- const sources=el('details');sources.append(el('summary','Sources'),el('p',D.intrinsic(armor)),el('small','Curated PvE direction · Bungie manifest '+catalog.version));
+ const sources=el('details');sources.append(el('summary','Sources'),el('p',D.intrinsic(armor)),el('small',(settings.goal==='pvp'?'Curated Crucible direction':'Curated PvE direction')+' · Bungie manifest '+catalog.version));
  for(const url of recipe.sources)sources.append(button('Bungie notes',()=>ctx.open(url),'ghost'));details.append(sources);card.append(details);container.append(card);
  if(result.directions.length>1)container.append(field('Try another build',select(result.directions.map((d,i)=>[d.recipe.id,(i===0?'Recommended: ':'')+d.recipe.title]),direction.recipe.id,v=>change('directionId',v))));
 }

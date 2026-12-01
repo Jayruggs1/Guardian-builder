@@ -1,11 +1,8 @@
 (function(root){
 'use strict';
 const I=typeof module!=='undefined'?require('./intelligence.js'):root.Intelligence;
-const goals=[
- {id:'heal',label:'Heal & stay alive',short:'Healing',description:'Recover health, sustain yourself, or keep teammates alive.',objective:'Survivability'},
- {id:'grenade',label:'Grenade spam',short:'Grenades',description:'Build toward repeated grenade use and reliable energy returns.',objective:'Grenade regeneration'},
- {id:'melee',label:'Melee spam',short:'Melee',description:'Recover powered melee abilities and give each use a purpose.',objective:'Melee regeneration'}
-];
+const Options=typeof module!=='undefined'?require('./build-options.js'):root.BuildOptions;
+const goals=Options.goals;
 const recipes=[
   {
     "id": "warlock-speaker",
@@ -604,30 +601,30 @@ const recipes=[
     "goals": [
       "heal"
     ],
-    "title": "Dodge into healing and escape",
-    "element": "Void",
+    "title": "Solar dodge healing",
+    "element": "Solar",
     "exotic": "Wormhusk Crown",
-    "guard": "dodg|health|shield",
+    "guard": "cure|burning souls",
     "priority": {
       "solo": 93,
       "team": 86,
       "endgame": 96
     },
-    "summary": "An approachable heal-on-dodge safety direction.",
-    "why": "Wormhusk ties personal healing to dodge; Vanishing Step adds an escape tool.",
+    "summary": "Use class ability Cure and Solar multikills to build a stronger dodge-healing window.",
+    "why": "Solar multikills build Burning Souls; dodge supplies Cure and, during the buff, stronger healing for nearby allies.",
     "required": [
-      "Vanishing Step",
-      "Stylish Executioner"
+      "Knock 'Em Down",
+      "On Your Mark",
+      "Gambler's Dodge"
     ],
     "optional": [
-      "Gambler's Dodge",
-      "Vortex Grenade",
-      "Snare Bomb",
-      "Shadowshot: Moebius Quiver",
-      "Echo of Persistence",
-      "Echo of Obscurity",
-      "Echo of Starvation",
-      "Echo of Undermining"
+      "Healing Grenade",
+      "Knife Trick",
+      "Blade Barrage",
+      "Ember of Torches",
+      "Ember of Singeing",
+      "Ember of Searing",
+      "Ember of Solace"
     ],
     "stats": [
       "Class",
@@ -636,8 +633,8 @@ const recipes=[
     ],
     "perks": [
       "Heal Clip",
-      "Repulsor Brace",
-      "Destabilizing Rounds"
+      "Incandescent",
+      "Strategist"
     ],
     "mods": [
       "Recuperation",
@@ -645,21 +642,27 @@ const recipes=[
       "Bomber"
     ],
     "steps": [
-      "Use dodge when you need the exotic heal and Vanishing Step escape.",
-      "Reposition while invisible instead of immediately breaking the escape under fire.",
-      "Use weapon or orb-pickup healing while dodge is unavailable."
+      "Use class ability Cure to recover when needed.",
+      "Score Solar multikills to build Burning Souls.",
+      "Dodge during the buff for the enhanced healing, keeping allies nearby for its allied effect."
     ],
     "cautions": [
       "Dodge is a limited resource. This is a safety tool, not constant passive healing."
     ],
-    "sources": []
+    "sources": [
+      "https://www.bungie.net/7/en/News/Article/destiny_update_9_7_0"
+    ],
+    "weaponElements": [
+      "Solar"
+    ]
   },
   {
     "id": "hunter-cowl",
     "classType": 1,
     "goals": [
       "heal",
-      "melee"
+      "melee",
+      "invisibility"
     ],
     "title": "Melee kills into healing and invisibility",
     "element": "Arc",
@@ -790,7 +793,7 @@ const recipes=[
       "Tripmine Grenade",
       "Knife Trick",
       "Gambler's Dodge",
-      "Knock Em Down",
+      "Knock 'Em Down",
       "On Your Mark"
     ],
     "optional": [
@@ -845,7 +848,7 @@ const recipes=[
       "endgame": 91
     },
     "summary": "Choose this alternative if you prefer an Arc Skip Grenade direction.",
-    "why": "The exotic specializes in Skip Grenade. Use the current intrinsic recharge interaction and grenade-focused weapons between throws.",
+    "why": "Skip Grenade damage builds Bolt Charge; gaining those stacks returns grenade energy, and reaching full charge heals and primes an enhanced Skip Grenade.",
     "required": [
       "Skip Grenade",
       "Flow State",
@@ -876,19 +879,24 @@ const recipes=[
       "Recuperation"
     ],
     "steps": [
-      "Throw Skip Grenade when its seekers can reach and damage targets.",
-      "Use the exotic energy-return interaction described below to rebuild a charge.",
-      "Use Demolitionist weapon kills and selected Arc pickup effects between grenades."
+      "Land Skip Grenade damage to gain Bolt Charge.",
+      "Use gained Bolt Charge stacks to help recover Skip Grenade energy.",
+      "Reach full charge for healing and the enhanced grenade, then keep damage connected to rebuild."
     ],
     "cautions": [
       "Skip Grenade is required and its seekers must connect."
     ],
-    "sources": []
+    "sources": [
+      "https://www.bungie.net/7/en/News/Article/destiny_update_9_7_0"
+    ]
   }
 ];
+
+for(const recipe of recipes){recipe.goals=[...new Set([...recipe.goals,...(Options.enrichments[recipe.id]||[])])];}
+recipes.push(...Options.extraRecipes);
 const normalize=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
-const subclassNames={Solar:['solar','dawnblade','sunbreaker','gunslinger'],Arc:['arc','stormcaller','striker','arcstrider'],Void:['void','voidwalker','sentinel','nightstalker']};
-const contexts=['solo','team','solo-endgame','team-endgame'];
+const subclassNames={Solar:['solar','dawnblade','sunbreaker','gunslinger'],Arc:['arc','stormcaller','striker','arcstrider'],Void:['void','voidwalker','sentinel','nightstalker'],Stasis:['stasis','shadebinder','behemoth','revenant'],Strand:['strand','broodweaver','berserker','threadrunner'],Prismatic:['prismatic','prismaticwarlock','prismatictitan','prismatichunter']};
+const contexts=['solo','team','solo-endgame','team-endgame','pvp'];
 const indexes=new WeakMap();
 function index(catalog){
  if(indexes.has(catalog))return indexes.get(catalog);
@@ -897,7 +905,8 @@ function index(catalog){
  const value={refs,names,weaponCandidates:new Map()};indexes.set(catalog,value);return value;
 }
 function intrinsic(item){
- return [item.description,...I.entries(item).flatMap(s=>s.options.filter(p=>p.hash===s.initial||p.category==='intrinsics'||(s.options.length===1&&/intrinsic/i.test(p.category||''))).map(p=>p.description))].filter(Boolean).join('\n');
+ const plugs=I.entries(item).flatMap(s=>s.options.filter(p=>p.category==='intrinsics'&&(p.hash===s.initial||s.options.length===1)).map(p=>p.description)).filter(Boolean);
+ return plugs.length?[...new Set(plugs)].join('\n'):item.description||'';
 }
 function equipment(catalog,name,inventory=[],kind){
  const owned=new Set(inventory.map(i=>i.hash));
@@ -914,13 +923,14 @@ function bindAbilities(catalog,subclass,required=[],optional=[]){
  // legal pools, but must occupy separate sockets and remain distinct.
  const request=required.map(name=>({name,options:(subclass?.sockets||[]).flatMap(s=>s.options.map(h=>({socket:s.index,plug:refs.get(h)})).filter(x=>x.plug&&normalize(x.plug.name)===normalize(name)))})).sort((a,b)=>a.options.length-b.options.length);
  for(const r of request){const match=r.options.find(x=>abilities[x.socket]===undefined&&!used.has(x.plug.hash));if(!match){missing.push(r.name);continue;}abilities[match.socket]=match.plug.hash;used.add(match.plug.hash);}
- let count=0;const capacity=fragmentCapacity(catalog,abilities);
+ let count=Object.values(abilities).map(h=>refs.get(h)).filter(p=>p&&I.isFragment(p)).length;const capacity=fragmentCapacity(catalog,abilities);
+ if(capacity!==null&&count>capacity)missing.push('Required fragments exceed aspect capacity');
  for(const name of optional){
  const candidates=(subclass?.sockets||[]).flatMap(s=>s.options.map(h=>({socket:s.index,plug:refs.get(h)})).filter(x=>x.plug&&normalize(x.plug.name)===normalize(name)));
  const match=candidates.find(x=>abilities[x.socket]===undefined&&!used.has(x.plug.hash));
  if(!match){unassigned.push({name,reason:candidates.length?'No free compatible socket':'Not present in the selected subclass pool'});continue;}
- if(/fragment/i.test(match.plug.category)&&(capacity===null||count>=capacity)){unassigned.push({name,reason:capacity===null?'Fragment capacity is not published in the available definitions':'Selected aspect fragment capacity reached'});continue;}
- abilities[match.socket]=match.plug.hash;used.add(match.plug.hash);if(/fragment/i.test(match.plug.category))count++;
+ if(I.isFragment(match.plug)&&(capacity===null||count>=capacity)){unassigned.push({name,reason:capacity===null?'Fragment capacity is not published in the available definitions':'Selected aspect fragment capacity reached'});continue;}
+ abilities[match.socket]=match.plug.hash;used.add(match.plug.hash);if(I.isFragment(match.plug))count++;
  }
  return {abilities,missing,unassigned,capacity};
 }
@@ -934,24 +944,34 @@ function resolve(catalog,recipe,inventory=[]){
  problems.push(...bound.missing.map(n=>'Required ability unavailable: '+n));
  return {recipe,armor,subclass,...bound,problems,available:problems.length===0};
 }
+function recipeForGoal(recipe,goal,secondary=''){
+ const spec=goals.find(g=>g.id===goal),other=goals.find(g=>g.id===secondary),override=recipe.goalOverrides?.[goal]||(recipe.goals.includes(secondary)&&recipe.goalOverrides?.[secondary])||{};
+ const result={...recipe,...override};
+ result.perks=[...new Set([...(result.perks||[]),...(spec?.perks||[]),...(other?.perks||[])])];
+ result.cacheKey=recipe.id+':'+goal+':'+secondary;
+ if(other&&recipe.goals.includes(secondary))result.stats=[...new Set([result.stats[0],other.stats[0],...result.stats])].slice(0,3);
+ return result;
+}
 function recommend(catalog,options={},inventory=[]){
- const classType=Number(options.classType??2),goal=options.goal||'melee',context=options.context||'solo',ownership=options.ownership||'all',element=options.element||'';
- if(![0,1,2].includes(classType)||!goals.some(g=>g.id===goal)||!contexts.includes(context)||!['all','prefer','owned'].includes(ownership))throw Error('Invalid build direction preferences');
+ const classType=Number(options.classType??2),goal=options.goal||'melee',secondary=options.secondary||'',context=goal==='pvp'?'pvp':options.context||'solo',ownership=options.ownership||'all',element=options.element||'';
+ if(![0,1,2].includes(classType)||!goals.some(g=>g.id===goal)||!contexts.includes(context)||!['all','prefer','owned'].includes(ownership)||secondary&&!goals.some(g=>g.id===secondary))throw Error('Invalid build direction preferences');
  const owned=new Set(inventory.map(i=>i.hash)),eligible=[],blocked=[];
- for(const recipe of recipes.filter(r=>r.classType===classType&&r.goals.includes(goal)&&(!element||r.element===element))){
- const resolved=resolve(catalog,recipe,inventory),ownedAnchor=resolved.armor&&owned.has(resolved.armor.hash),scope=context.startsWith('solo')?'solo':'team';
+ for(const original of recipes.filter(r=>r.classType===classType&&r.goals.includes(goal)&&(!element||r.element===element)&&(goal==='pvp'?r.mode==='pvp':r.mode!=='pvp'))){
+ const recipe=recipeForGoal(original,goal,secondary),resolved=resolve(catalog,recipe,inventory),ownedAnchor=resolved.armor&&owned.has(resolved.armor.hash),scope=context.startsWith('solo')?'solo':'team';
  if(ownership==='owned'&&!ownedAnchor){blocked.push({...resolved,problems:[...resolved.problems,'This core exotic is not recorded in your inventory.']});continue;}
  if(!resolved.available){blocked.push(resolved);continue;}
- const contextScore=context.endsWith('endgame')?(recipe.priority[scope]+recipe.priority.endgame)/2:recipe.priority[scope];
- const rankingWeight=contextScore+(ownership==='prefer'&&ownedAnchor?40:0);
- const reason=[scope==='solo'?'Selected for personal PvE play':'Selected for fireteam PvE play'];
- if(context.endsWith('endgame'))reason.push('Reliability in harder encounters is weighted more heavily.');
+ const contextScore=context.endsWith('endgame')?((recipe.priority[scope]??88)+(recipe.priority.endgame??88))/2:(recipe.priority[scope]??88),secondaryCovered=!!secondary&&recipe.goals.includes(secondary);
+ const rankingWeight=contextScore+(ownership==='prefer'&&ownedAnchor?40:0)+(secondaryCovered?30:0);
+ const reason=[context==='pvp'?'Selected for Crucible':scope==='solo'?'Selected for personal PvE play':'Selected for fireteam PvE play'];
+ if(context.endsWith('endgame'))reason.push('Harder-encounter reliability is weighted more heavily.');
  if(ownership==='prefer'&&ownedAnchor)reason.push('You already own the core exotic.');
- eligible.push({...resolved,ownedAnchor:!!ownedAnchor,rankingWeight,reason,context,goal,ownership,evidence:'Curated direction checked against official manifest definitions',verified:catalog.updated||null,manifest:catalog.version||null});
+ if(secondaryCovered)reason.push('Also supports '+goals.find(g=>g.id===secondary).label+'.');
+ eligible.push({...resolved,ownedAnchor:!!ownedAnchor,rankingWeight,reason,context,goal,secondary,secondaryCovered,ownership,evidence:'Curated direction checked against official manifest definitions',verified:catalog.updated||null,manifest:catalog.version||null});
  }
- eligible.sort((a,b)=>b.rankingWeight-a.rankingWeight||a.recipe.id.localeCompare(b.recipe.id));
- return {directions:eligible,blocked,inventoryKnown:inventory.length>0,options:{classType,goal,context,ownership,element}};
+ eligible.sort((a,b)=>Number(b.secondaryCovered)-Number(a.secondaryCovered)||b.rankingWeight-a.rankingWeight||a.recipe.id.localeCompare(b.recipe.id));
+ return {directions:eligible,blocked,inventoryKnown:inventory.length>0,secondaryMatched:eligible.some(d=>d.secondaryCovered),options:{classType,goal,secondary,context,ownership,element}};
 }
+function supportedGoals(classType){return goals.filter(g=>recipes.some(r=>r.classType===Number(classType)&&r.goals.includes(g.id)));}
 function targetRoll(item,perks,objective){
  const chosen=new Map(I.roll(item,objective).map(p=>[p.socket,{socket:p.socket,hash:p.hash}]));
  for(const socket of I.entries(item)){
@@ -962,19 +982,21 @@ function targetRoll(item,perks,objective){
 }
 function weaponSuggestions(catalog,direction,inventory=[],limit=8){
  const {recipe}=direction,owned=new Set(inventory.map(i=>i.hash)),cache=index(catalog).weaponCandidates;
- if(!cache.has(recipe.id)){
+ if(!cache.has(recipe.cacheKey||recipe.id)){
  const result=[],wanted=new Set(recipe.perks.map(normalize));
  for(const item of catalog.items){
  if(item.kind!=='Weapon'||!['Legendary','Exotic'].includes(item.tier))continue;
  const matches=[...new Set(I.entries(item).flatMap(s=>s.options.filter(p=>wanted.has(normalize(p.name))).map(p=>p.name)))];
  const named=recipe.weapon&&normalize(item.name)===normalize(recipe.weapon);
- if(!matches.length&&!named)continue;
- const matchingElement=item.damage===recipe.element,value=(named?50:0)+matches.reduce((n,p)=>n+10-recipe.perks.findIndex(k=>normalize(k)===normalize(p)),0)+(matchingElement?5:0);
- result.push({item,matches,named:!!named,value,reason:named?'Optional weapon-driven melee energy engine':matches.join(', ')+(matchingElement?' · matches '+recipe.element:'')});
+ if(recipe.weaponTypes&&!recipe.weaponTypes.some(t=>normalize(item.type).includes(normalize(t))))continue;
+ if(recipe.weaponAmmo&&item.ammo!==recipe.weaponAmmo)continue;
+ if(!matches.length&&!named&&!recipe.weaponTypes)continue;
+ const matchingElement=item.damage===recipe.element||(recipe.weaponElements||[]).includes(item.damage),value=(named?50:0)+matches.reduce((n,p)=>n+10-recipe.perks.findIndex(k=>normalize(k)===normalize(p)),0)+(matchingElement?5:0);
+ result.push({item,matches,named:!!named,value,reason:named?'Optional weapon-driven melee energy engine':(matches.join(', ')||item.type)+(matchingElement?' · matching element':'')});
  }
- cache.set(recipe.id,result);
+ cache.set(recipe.cacheKey||recipe.id,result);
  }
- return cache.get(recipe.id).map(w=>({...w,owned:owned.has(w.item.hash),value:w.value+(owned.has(w.item.hash)?20:0)})).sort((a,b)=>b.value-a.value||a.item.hash-b.item.hash).slice(0,limit);
+ return cache.get(recipe.cacheKey||recipe.id).map(w=>({...w,owned:owned.has(w.item.hash),value:w.value+(owned.has(w.item.hash)?20:0)})).sort((a,b)=>b.value-a.value||a.item.hash-b.item.hash).slice(0,limit);
 }
 function wishlistTargets(catalog,direction,inventory=[]){
  const owned=new Set(inventory.map(i=>i.hash)),targets=[];
@@ -985,18 +1007,22 @@ function wishlistTargets(catalog,direction,inventory=[]){
  return targets;
 }
 function makeBuild(catalog,recipeId,options={},inventory=[]){
- const recipe=recipes.find(r=>r.id===recipeId);if(!recipe)throw Error('Unknown build direction');
+ const original=recipes.find(r=>r.id===recipeId);if(!original)throw Error('Unknown build direction');
+ const goal=options.goal||original.goals[0],recipe=recipeForGoal(original,goal,options.secondary||'');
  if(Number(options.classType??recipe.classType)!==recipe.classType)throw Error('This direction belongs to another Guardian class');
  const direction=resolve(catalog,recipe,inventory);
  if(!direction.available)throw Error(direction.problems.join(' '));
- const goal=options.goal||recipe.goals[0];if(!recipe.goals.includes(goal))throw Error('Direction does not support that goal');
+ if(!recipe.goals.includes(goal))throw Error('Direction does not support that goal');
+ if(options.element&&options.element!==recipe.element)throw Error('Direction does not support that subclass preference');
+ if(options.context==='pvp'&&goal!=='pvp')throw Error('Select a PvP direction for Crucible');
  const ownedOnly=false,ownedPreferred=options.ownership==='prefer'||options.ownership==='owned';
  const anchorInstance=inventory.find(i=>i.hash===direction.armor.hash);
  if(options.ownership==='owned'&&!anchorInstance)throw Error('The required exotic is not in your recorded inventory');
- const seed=I.newBuild();Object.assign(seed,{name:recipe.title,classType:recipe.classType,objective:goals.find(g=>g.id===goal).objective,subclassHash:direction.subclass.hash,abilities:direction.abilities,priorities:recipe.stats,equipment:[{hash:direction.armor.hash,instanceId:anchorInstance?.instanceId,perks:[],locked:true,reason:recipe.why}],activity:options.context?.startsWith('team')?'General PvE':'Solo PvE',difficulty:options.context?.endsWith('endgame')?'Master':'Standard',ownedOnly,ownedPreferred,guide:{id:recipe.id,goal,title:recipe.title,element:recipe.element,exotic:recipe.exotic,steps:recipe.steps,cautions:recipe.cautions,required:recipe.required,optional:recipe.optional,unassigned:direction.unassigned,manifest:catalog.version,verified:catalog.updated,evidence:'Curated direction with official socket checks'},notes:recipe.why+'\n\nGameplay loop:\n'+recipe.steps.map((s,i)=>(i+1)+'. '+s).join('\n')});
+ const seed=I.newBuild();Object.assign(seed,{name:recipe.title,classType:recipe.classType,objective:goals.find(g=>g.id===goal).objective,subclassHash:direction.subclass.hash,abilities:direction.abilities,priorities:recipe.stats,equipment:[{hash:direction.armor.hash,instanceId:anchorInstance?.instanceId,perks:[],locked:true,reason:recipe.why}],activity:goal==='pvp'?'Crucible':options.context?.startsWith('team')?'General PvE':'Solo PvE',difficulty:options.context?.endsWith('endgame')?'Master':'Standard',ownedOnly,ownedPreferred,guide:{id:recipe.id,goal,secondary:options.secondary||'',title:recipe.title,element:recipe.element,exotic:recipe.exotic,steps:recipe.steps,cautions:recipe.cautions,required:recipe.required,optional:recipe.optional,unassigned:direction.unassigned,manifest:catalog.version,verified:catalog.updated,evidence:'Curated direction with official socket checks'},notes:recipe.why+'\n\nGameplay loop:\n'+recipe.steps.map((s,i)=>(i+1)+'. '+s).join('\n')});
  Object.assign(seed,I.configuredAbilities(seed,catalog));
  const suggestions=weaponSuggestions(catalog,{...direction,goal},inventory,100);
  const weapon=suggestions.find(s=>(!ownedOnly||s.owned)&&s.item.tier==='Legendary');
+ if(recipe.weaponTypes&&!weapon)throw Error('No compatible '+recipe.weaponTypes.join(' / ')+' definition is available for this direction');
  if(weapon){const instance=inventory.find(i=>i.hash===weapon.item.hash);seed.equipment.push({hash:weapon.item.hash,instanceId:instance?.instanceId,perks:instance?.perks||targetRoll(weapon.item,recipe.perks,seed.objective),locked:true,reason:weapon.reason});}
  const generated=I.generate(catalog,seed,{ownedOnly,ownedPreferred,inventory,alternatives:1})[0];
  if(!generated)throw Error('No legal loadout can be built for this direction with the selected inventory constraints');
@@ -1011,6 +1037,6 @@ function makeBuild(catalog,recipeId,options={},inventory=[]){
  const warnings=I.validate(generated,catalog);if(warnings.length)throw Error('Generated direction failed validation: '+warnings.join(' '));
  return generated;
 }
-const api={goals,recipes,normalize,intrinsic,resolve,recommend,makeBuild,weaponSuggestions,wishlistTargets,bindAbilities,fragmentCapacity};
+const api={goals,recipes,supportedGoals,recipeForGoal,normalize,intrinsic,resolve,recommend,makeBuild,weaponSuggestions,wishlistTargets,bindAbilities,fragmentCapacity};
 if(typeof module!=='undefined')module.exports=api;else root.Directions=api;
 })(globalThis);

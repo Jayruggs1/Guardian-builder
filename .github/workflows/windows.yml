@@ -25,6 +25,8 @@ jobs:
         run: npm run sync:data
         env:
           BUNGIE_API_KEY: ${{ secrets.BUNGIE_API_KEY }}
+      - name: Verify goal-driven directions against live manifest
+        run: node scripts/verify-directions.cjs
       - name: Development application smoke test
         run: npm run smoke
       - name: Compile x64 installer and portable application
@@ -74,6 +76,7 @@ jobs:
             dist/SHA256SUMS.txt
             smoke.png
             package-lock.json
+            direction-audit.json
       - name: Publish tested preview
         shell: pwsh
         env:

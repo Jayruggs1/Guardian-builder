@@ -1,0 +1,1018 @@
+(function(root){
+'use strict';
+const I=typeof module!=='undefined'?require('./intelligence.js'):root.Intelligence;
+const goals=[
+ {id:'heal',label:'Heal & stay alive',short:'Healing',description:'Recover health, sustain yourself, or keep teammates alive.',objective:'Survivability'},
+ {id:'grenade',label:'Grenade spam',short:'Grenades',description:'Build toward repeated grenade use and reliable energy returns.',objective:'Grenade regeneration'},
+ {id:'melee',label:'Melee spam',short:'Melee',description:'Recover powered melee abilities and give each use a purpose.',objective:'Melee regeneration'}
+];
+const recipes=[
+  {
+    "id": "warlock-speaker",
+    "classType": 2,
+    "goals": [
+      "heal"
+    ],
+    "title": "Healing turret support",
+    "element": "Solar",
+    "exotic": "Speaker's Sight",
+    "guard": "healing|restoration",
+    "priority": {
+      "solo": 60,
+      "team": 100,
+      "endgame": 95
+    },
+    "summary": "Start here when your goal is keeping teammates alive.",
+    "why": "Turn Healing Grenade into a healing turret and build the rest of the loadout around getting the next healing grenade back.",
+    "required": [
+      "Healing Grenade",
+      "Touch of Flame",
+      "Hellion"
+    ],
+    "optional": [
+      "Phoenix Dive",
+      "Incinerator Snap",
+      "Well of Radiance",
+      "Ember of Benevolence",
+      "Ember of Solace",
+      "Ember of Torches",
+      "Ember of Singeing"
+    ],
+    "stats": [
+      "Grenade",
+      "Health",
+      "Class"
+    ],
+    "perks": [
+      "Demolitionist",
+      "Heal Clip",
+      "Physic"
+    ],
+    "mods": [
+      "Bomber",
+      "Impact Induction",
+      "Recuperation"
+    ],
+    "steps": [
+      "Place a healing turret where injured teammates can receive healing.",
+      "Heal or buff teammates to activate Ember of Benevolence when equipped.",
+      "Use your weapon and other abilities while rebuilding Healing Grenade, then deploy the next turret."
+    ],
+    "cautions": [
+      "Healing Turrets target damaged allies. Full-health allies do not sustain the healing loop.",
+      "For solo healing, compare Karnstein Armlets."
+    ],
+    "sources": [
+      "https://www.bungie.net/7/en/News/Article/twid-01-23-25"
+    ]
+  },
+  {
+    "id": "warlock-karnstein",
+    "classType": 2,
+    "goals": [
+      "heal",
+      "melee"
+    ],
+    "title": "Melee healing sustain",
+    "element": "Solar",
+    "exotic": "Karnstein Armlets",
+    "guard": "melee|finisher",
+    "priority": {
+      "solo": 95,
+      "team": 78,
+      "endgame": 78
+    },
+    "summary": "Make melee final blows and finishers your personal healing trigger.",
+    "why": "Karnstein supplies the sustain, while Solar tools and melee-energy weapons supply a direction for the next ability.",
+    "required": [
+      "Incinerator Snap",
+      "Heat Rises",
+      "Touch of Flame"
+    ],
+    "optional": [
+      "Healing Grenade",
+      "Phoenix Dive",
+      "Ember of Searing",
+      "Ember of Solace",
+      "Ember of Empyrean",
+      "Ember of Torches"
+    ],
+    "stats": [
+      "Melee",
+      "Health",
+      "Grenade"
+    ],
+    "perks": [
+      "Pugilist",
+      "Heal Clip",
+      "Swashbuckler"
+    ],
+    "weapon": "Monte Carlo",
+    "mods": [
+      "Heavy Handed",
+      "Impact Induction",
+      "Recuperation"
+    ],
+    "steps": [
+      "Secure a melee final blow or finisher to trigger the exotic healing.",
+      "Use Monte Carlo or a Pugilist weapon to recover melee energy between ability uses.",
+      "Defeat scorched targets with Ember of Searing equipped, then use the next Snap when safe."
+    ],
+    "cautions": [
+      "Melee damage alone is insufficient; the healing requires the qualifying final blow or finisher.",
+      "A close-range kill loop is less reliable when targets cannot be safely finished."
+    ],
+    "sources": [
+      "https://www.bungie.net/7/en/News/article/update-7-3-0-patch-notes"
+    ]
+  },
+  {
+    "id": "warlock-sunbracers",
+    "classType": 2,
+    "goals": [
+      "grenade"
+    ],
+    "title": "Solar grenade burst engine",
+    "element": "Solar",
+    "exotic": "Sunbracers",
+    "guard": "solar grenade",
+    "priority": {
+      "solo": 98,
+      "team": 92,
+      "endgame": 72
+    },
+    "summary": "Start here for aggressive Solar grenade spam against enemies you can melee-kill.",
+    "why": "A powered Solar melee kill opens the grenade burst window. Incinerator Snap and the specific Solar Grenade ability are the core pairing.",
+    "required": [
+      "Solar Grenade",
+      "Incinerator Snap",
+      "Heat Rises",
+      "Touch of Flame"
+    ],
+    "optional": [
+      "Phoenix Dive",
+      "Daybreak",
+      "Ember of Searing",
+      "Ember of Ashes",
+      "Ember of Empyrean",
+      "Ember of Solace"
+    ],
+    "stats": [
+      "Melee",
+      "Health",
+      "Grenade"
+    ],
+    "perks": [
+      "Pugilist",
+      "Incandescent",
+      "Heal Clip"
+    ],
+    "mods": [
+      "Impact Induction",
+      "Firepower",
+      "Recuperation"
+    ],
+    "steps": [
+      "Weaken a suitable enemy, then secure the powered Solar melee final blow with Incinerator Snap.",
+      "Use the Sunbracers window to throw Solar Grenades.",
+      "Use Scorch-related melee energy and a Pugilist weapon to rebuild the next melee, then repeat."
+    ],
+    "cautions": [
+      "Powered Solar melee final blow and Solar Grenade are required. Healing Grenade and Fusion Grenade do not substitute.",
+      "Hard content with few killable targets can stall the loop. Compare Contraverse Hold."
+    ],
+    "sources": [
+      "https://www.bungie.net/7/en/News/Article/destiny_2_update_8_0_0_1",
+      "https://www.bungie.net/7/en/News/Article/destiny_update_9_0_0_1"
+    ]
+  },
+  {
+    "id": "warlock-contraverse",
+    "classType": 2,
+    "goals": [
+      "grenade"
+    ],
+    "title": "Charged Void grenade engine",
+    "element": "Void",
+    "exotic": "Contraverse Hold",
+    "guard": "charged void|chaos accelerant|charging.*void",
+    "priority": {
+      "solo": 92,
+      "team": 94,
+      "endgame": 100
+    },
+    "summary": "Start here for a grenade-focused direction in harder PvE encounters.",
+    "why": "Chaos Accelerant enables the charged Void grenade interaction that Contraverse requires. Feed the Void adds Devour to the plan.",
+    "required": [
+      "Vortex Grenade",
+      "Chaos Accelerant",
+      "Feed the Void"
+    ],
+    "optional": [
+      "Healing Rift",
+      "Pocket Singularity",
+      "Nova Bomb: Cataclysm",
+      "Echo of Remnants",
+      "Echo of Undermining",
+      "Echo of Persistence",
+      "Echo of Instability"
+    ],
+    "stats": [
+      "Grenade",
+      "Health",
+      "Weapons"
+    ],
+    "perks": [
+      "Demolitionist",
+      "Repulsor Brace",
+      "Destabilizing Rounds"
+    ],
+    "mods": [
+      "Firepower",
+      "Bomber",
+      "Bolstering Detonation",
+      "Recuperation"
+    ],
+    "steps": [
+      "Charge Vortex Grenade with Chaos Accelerant and land it on enemies.",
+      "Use charged-grenade hits for the exotic energy return; secure a qualifying ability defeat for Feed the Void.",
+      "Keep scoring defeats while Devour is active and use Demolitionist weapon kills between grenades."
+    ],
+    "cautions": [
+      "Simply equipping a Void grenade is insufficient. It must be charged with Chaos Accelerant.",
+      "Energy returns depend on hits and current stats. This is not a guarantee of infinite grenades."
+    ],
+    "sources": [
+      "https://www.bungie.net/7/en/News/Article/destiny_2_update_8_0_0_1",
+      "https://www.bungie.net/7/en/News/Article/destiny_update_9_7_0"
+    ]
+  },
+  {
+    "id": "warlock-dawn",
+    "classType": 2,
+    "goals": [
+      "melee"
+    ],
+    "title": "Scorch-powered Snap regeneration",
+    "element": "Solar",
+    "exotic": "Dawn Chorus",
+    "guard": "scorch",
+    "priority": {
+      "solo": 100,
+      "team": 100,
+      "endgame": 94
+    },
+    "summary": "For Solar melee spam, start with Dawn Chorus and Incinerator Snap.",
+    "why": "Dawn Chorus feeds melee energy through Scorch and ignition damage. The effect itself becomes part of your refill engine.",
+    "required": [
+      "Incinerator Snap",
+      "Heat Rises",
+      "Touch of Flame"
+    ],
+    "optional": [
+      "Solar Grenade",
+      "Phoenix Dive",
+      "Daybreak",
+      "Ember of Searing",
+      "Ember of Ashes",
+      "Ember of Torches",
+      "Ember of Solace"
+    ],
+    "stats": [
+      "Melee",
+      "Health",
+      "Grenade"
+    ],
+    "perks": [
+      "Incandescent",
+      "Pugilist",
+      "Heal Clip"
+    ],
+    "weapon": "Monte Carlo",
+    "mods": [
+      "Heavy Handed",
+      "Impact Induction",
+      "Outreach",
+      "Recuperation"
+    ],
+    "steps": [
+      "Apply Scorch with Incinerator Snap or a compatible Solar weapon or ability.",
+      "Keep dealing the relevant Scorch or ignition damage; defeat scorched enemies with Ember of Searing equipped.",
+      "Use Monte Carlo or Pugilist for weapon-driven melee recovery, then spend the recovered energy on another Snap."
+    ],
+    "cautions": [
+      "Solar damage by itself is not Scorch; targets must actually receive the relevant effect.",
+      "Recharge depends on targets and stats. Constant Snap uptime has not been measured."
+    ],
+    "sources": [
+      "https://www.bungie.net/7/en/News/Article/destiny_update_9_7_0"
+    ]
+  },
+  {
+    "id": "titan-loreley",
+    "classType": 0,
+    "goals": [
+      "heal"
+    ],
+    "title": "Sunspot safety net",
+    "element": "Solar",
+    "exotic": "Loreley Splendor Helm",
+    "guard": "sunspot",
+    "priority": {
+      "solo": 100,
+      "team": 88,
+      "endgame": 92
+    },
+    "summary": "Start here for a straightforward personal-healing direction.",
+    "why": "Loreley supplies its healing Sunspot interaction. Sol Invictus and Solar ability defeats supply the surrounding sustain plan.",
+    "required": [
+      "Sol Invictus",
+      "Roaring Flames",
+      "Throwing Hammer"
+    ],
+    "optional": [
+      "Healing Grenade",
+      "Rally Barricade",
+      "Hammer of Sol",
+      "Ember of Solace",
+      "Ember of Empyrean",
+      "Ember of Torches",
+      "Ember of Searing"
+    ],
+    "stats": [
+      "Health",
+      "Class",
+      "Melee"
+    ],
+    "perks": [
+      "Heal Clip",
+      "Incandescent",
+      "Pugilist"
+    ],
+    "mods": [
+      "Recuperation",
+      "Outreach",
+      "Bomber"
+    ],
+    "steps": [
+      "Use the exotic Sunspot activation described in its current intrinsic.",
+      "Use Solar ability defeats with Sol Invictus to support Sunspot play.",
+      "Use healing abilities or Heal Clip when you cannot safely hold a Sunspot."
+    ],
+    "cautions": [
+      "The exotic activation depends on class-ability energy and critical-health conditions.",
+      "Personal sustain is not invulnerability or dedicated teammate healing."
+    ],
+    "sources": []
+  },
+  {
+    "id": "titan-scars",
+    "classType": 0,
+    "goals": [
+      "heal"
+    ],
+    "title": "Matching-element weapon healing",
+    "element": "Solar",
+    "exotic": "Precious Scars",
+    "guard": "restoration|healing|cure",
+    "priority": {
+      "solo": 89,
+      "team": 100,
+      "endgame": 89
+    },
+    "summary": "Start here when weapon kills should help keep your team alive.",
+    "why": "Match your weapon to your equipped Super element. Solar supplies a clear surrounding healing and buff direction.",
+    "required": [
+      "Sol Invictus",
+      "Roaring Flames"
+    ],
+    "optional": [
+      "Throwing Hammer",
+      "Healing Grenade",
+      "Rally Barricade",
+      "Hammer of Sol",
+      "Ember of Benevolence",
+      "Ember of Solace",
+      "Ember of Torches",
+      "Ember of Searing"
+    ],
+    "stats": [
+      "Health",
+      "Weapons",
+      "Class"
+    ],
+    "perks": [
+      "Heal Clip",
+      "Incandescent",
+      "Demolitionist"
+    ],
+    "mods": [
+      "Recuperation",
+      "Bomber"
+    ],
+    "steps": [
+      "Equip a Solar Super and a Solar weapon.",
+      "Score matching-element final blows to activate the exotic healing.",
+      "Stay close enough for the allied effects and use Solar abilities between weapon kills."
+    ],
+    "cautions": [
+      "Match the weapon to the Super element, not merely the subclass label.",
+      "Kill-driven healing can stall in a boss-only damage phase."
+    ],
+    "sources": [
+      "https://www.bungie.net/7/en/News/Article/destiny_2_update_8_0_0_1"
+    ]
+  },
+  {
+    "id": "titan-inmost",
+    "classType": 0,
+    "goals": [
+      "grenade"
+    ],
+    "title": "Ability rotation into more grenades",
+    "element": "Arc",
+    "exotic": "Heart of Inmost Light",
+    "guard": "empower",
+    "priority": {
+      "solo": 100,
+      "team": 100,
+      "endgame": 100
+    },
+    "summary": "Start here for an Arc grenade direction powered by using all your abilities.",
+    "why": "The exotic rewards rotating different ability types. Touch of Thunder gives the grenade part of that rotation a clear specialization.",
+    "required": [
+      "Touch of Thunder",
+      "Knockout",
+      "Pulse Grenade"
+    ],
+    "optional": [
+      "Thunderclap",
+      "Thruster",
+      "Thundercrash",
+      "Spark of Shock",
+      "Spark of Ions",
+      "Spark of Resistance",
+      "Spark of Magnitude"
+    ],
+    "stats": [
+      "Grenade",
+      "Health",
+      "Class"
+    ],
+    "perks": [
+      "Demolitionist",
+      "Voltshot",
+      "Heal Clip"
+    ],
+    "mods": [
+      "Bomber",
+      "Impact Induction",
+      "Firepower",
+      "Recuperation"
+    ],
+    "steps": [
+      "Use your class ability to begin the rotation.",
+      "Land a powered melee when safe, then use the empowered grenade.",
+      "Keep rotating different ability types, using Demolitionist weapon kills and available Arc pickups during downtime."
+    ],
+    "cautions": [
+      "Throwing a single grenade and waiting does not use the ability-rotation engine well.",
+      "Recharge depends on current stats and the exotic timer."
+    ],
+    "sources": [
+      "https://www.bungie.net/7/en/News/Article/destiny_update_9_0_0_1"
+    ]
+  },
+  {
+    "id": "titan-armamentarium",
+    "classType": 0,
+    "goals": [
+      "grenade"
+    ],
+    "title": "Two-grenade reserve",
+    "element": "Arc",
+    "exotic": "Armamentarium",
+    "guard": "grenade",
+    "priority": {
+      "solo": 88,
+      "team": 89,
+      "endgame": 91
+    },
+    "summary": "An approachable alternative when you prefer an extra grenade charge.",
+    "why": "The extra charge is forgiving, but it does not generate energy by itself. Pair it with grenade-focused weapon perks.",
+    "required": [
+      "Touch of Thunder",
+      "Knockout",
+      "Pulse Grenade"
+    ],
+    "optional": [
+      "Thunderclap",
+      "Thruster",
+      "Thundercrash",
+      "Spark of Shock",
+      "Spark of Ions",
+      "Spark of Magnitude",
+      "Spark of Resistance"
+    ],
+    "stats": [
+      "Grenade",
+      "Health",
+      "Weapons"
+    ],
+    "perks": [
+      "Demolitionist",
+      "Wellspring",
+      "Voltshot"
+    ],
+    "mods": [
+      "Firepower",
+      "Bomber",
+      "Impact Induction"
+    ],
+    "steps": [
+      "Use the extra grenade charge to avoid wasting a ready grenade during downtime.",
+      "Use Demolitionist weapon kills to help replenish your energy.",
+      "Throw the next Touch of Thunder grenade when targets are exposed."
+    ],
+    "cautions": [
+      "Two charges do not create two independent recharge timers or infinite grenades."
+    ],
+    "sources": []
+  },
+  {
+    "id": "titan-synthoceps",
+    "classType": 0,
+    "goals": [
+      "melee"
+    ],
+    "title": "Solar hammer brawler",
+    "element": "Solar",
+    "exotic": "Synthoceps",
+    "guard": "surround|melee",
+    "priority": {
+      "solo": 100,
+      "team": 100,
+      "endgame": 84
+    },
+    "summary": "Start here for a direct Throwing Hammer melee direction.",
+    "why": "Synthoceps supplies the close-range damage incentive. Roaring Flames and Sol Invictus supply Solar hammer damage and sustain structure.",
+    "required": [
+      "Throwing Hammer",
+      "Roaring Flames",
+      "Sol Invictus"
+    ],
+    "optional": [
+      "Healing Grenade",
+      "Rally Barricade",
+      "Hammer of Sol",
+      "Ember of Torches",
+      "Ember of Solace",
+      "Ember of Empyrean",
+      "Ember of Searing"
+    ],
+    "stats": [
+      "Health",
+      "Melee",
+      "Grenade"
+    ],
+    "perks": [
+      "Pugilist",
+      "Heal Clip",
+      "Swashbuckler"
+    ],
+    "mods": [
+      "Heavy Handed",
+      "Impact Induction",
+      "Recuperation"
+    ],
+    "steps": [
+      "Use Throwing Hammer on a suitable target and retrieve it when safe.",
+      "Use Solar ability final blows for the selected Roaring Flames and Sunspot effects.",
+      "Respect the hammer recovery delay and use weapons while the next throw is unavailable."
+    ],
+    "cautions": [
+      "Hammer pickup has a recovery delay. This is not instant unlimited hammer throwing.",
+      "Surrounded conditions and melee safety matter more as difficulty rises."
+    ],
+    "sources": [
+      "https://www.bungie.net/7/en/News/article/update-7-3-0-patch-notes"
+    ]
+  },
+  {
+    "id": "hunter-wormhusk",
+    "classType": 1,
+    "goals": [
+      "heal"
+    ],
+    "title": "Dodge into healing and escape",
+    "element": "Void",
+    "exotic": "Wormhusk Crown",
+    "guard": "dodg|health|shield",
+    "priority": {
+      "solo": 93,
+      "team": 86,
+      "endgame": 96
+    },
+    "summary": "An approachable heal-on-dodge safety direction.",
+    "why": "Wormhusk ties personal healing to dodge; Vanishing Step adds an escape tool.",
+    "required": [
+      "Vanishing Step",
+      "Stylish Executioner"
+    ],
+    "optional": [
+      "Gambler's Dodge",
+      "Vortex Grenade",
+      "Snare Bomb",
+      "Moebius Quiver",
+      "Echo of Persistence",
+      "Echo of Obscurity",
+      "Echo of Starvation",
+      "Echo of Undermining"
+    ],
+    "stats": [
+      "Class",
+      "Health",
+      "Grenade"
+    ],
+    "perks": [
+      "Heal Clip",
+      "Repulsor Brace",
+      "Destabilizing Rounds"
+    ],
+    "mods": [
+      "Recuperation",
+      "Outreach",
+      "Bomber"
+    ],
+    "steps": [
+      "Use dodge when you need the exotic heal and Vanishing Step escape.",
+      "Reposition while invisible instead of immediately breaking the escape under fire.",
+      "Use weapon or orb-pickup healing while dodge is unavailable."
+    ],
+    "cautions": [
+      "Dodge is a limited resource. This is a safety tool, not constant passive healing."
+    ],
+    "sources": []
+  },
+  {
+    "id": "hunter-cowl",
+    "classType": 1,
+    "goals": [
+      "heal",
+      "melee"
+    ],
+    "title": "Melee kills into healing and invisibility",
+    "element": "Arc",
+    "exotic": "Assassin's Cowl",
+    "guard": "powered melee|finisher",
+    "priority": {
+      "solo": 100,
+      "team": 95,
+      "endgame": 82
+    },
+    "summary": "Start here when melee kills should keep you alive and give you an escape.",
+    "why": "Combination Blow and Gambler's Dodge supply the melee/dodge direction. The exotic rewards qualifying final blows and finishers.",
+    "required": [
+      "Combination Blow",
+      "Gambler's Dodge",
+      "Lethal Current",
+      "Flow State"
+    ],
+    "optional": [
+      "Pulse Grenade",
+      "Gathering Storm",
+      "Spark of Resistance",
+      "Spark of Feedback",
+      "Spark of Recharge",
+      "Spark of Ions"
+    ],
+    "stats": [
+      "Health",
+      "Melee",
+      "Class"
+    ],
+    "perks": [
+      "Pugilist",
+      "One-Two Punch",
+      "Heal Clip"
+    ],
+    "mods": [
+      "Heavy Handed",
+      "Recuperation",
+      "Outreach"
+    ],
+    "steps": [
+      "Secure a powered melee final blow or qualifying finisher to trigger the exotic.",
+      "Dodge near an enemy with Gambler's Dodge when the melee needs to be restored.",
+      "Use Combination Blow final blows to support the next dodge and use invisibility to reposition."
+    ],
+    "cautions": [
+      "The kill-based parts require a final blow, not merely melee damage.",
+      "Boss-only encounters and unsafe melee range can break the cycle."
+    ],
+    "sources": []
+  },
+  {
+    "id": "hunter-liars",
+    "classType": 1,
+    "goals": [
+      "melee"
+    ],
+    "title": "Arc counterpunch loop",
+    "element": "Arc",
+    "exotic": "Liar's Handshake",
+    "guard": "melee|cross counter",
+    "priority": {
+      "solo": 96,
+      "team": 100,
+      "endgame": 89
+    },
+    "summary": "Start here for an aggressive Combination Blow melee direction.",
+    "why": "The exotic specializes in counterpunching. Nearby Gambler's Dodge and Combination Blow final blows supply the repeatable ability cycle.",
+    "required": [
+      "Combination Blow",
+      "Gambler's Dodge",
+      "Lethal Current",
+      "Flow State"
+    ],
+    "optional": [
+      "Pulse Grenade",
+      "Gathering Storm",
+      "Spark of Resistance",
+      "Spark of Feedback",
+      "Spark of Recharge",
+      "Spark of Ions"
+    ],
+    "stats": [
+      "Health",
+      "Melee",
+      "Class"
+    ],
+    "perks": [
+      "One-Two Punch",
+      "Pugilist",
+      "Heal Clip"
+    ],
+    "mods": [
+      "Heavy Handed",
+      "Recuperation",
+      "Outreach"
+    ],
+    "steps": [
+      "Use Gambler's Dodge near a target when you need the powered melee back.",
+      "Use an Arc melee to start the exotic interaction, then follow with its empowered counterpunch.",
+      "Use Combination Blow final blows to support the next dodge and repeat when safe."
+    ],
+    "cautions": [
+      "Counterpunch activation and a qualifying final blow are separate conditions.",
+      "Do not assume every shotgun or melee multiplier stacks without restrictions."
+    ],
+    "sources": []
+  },
+  {
+    "id": "hunter-ahamkara",
+    "classType": 1,
+    "goals": [
+      "grenade"
+    ],
+    "title": "Tripmine ability-damage engine",
+    "element": "Solar",
+    "exotic": "Young Ahamkara's Spine",
+    "guard": "tripmine",
+    "priority": {
+      "solo": 100,
+      "team": 100,
+      "endgame": 95
+    },
+    "summary": "Start here for a Solar Tripmine grenade direction.",
+    "why": "The exotic is tied specifically to Tripmine Grenade. Rotate Solar ability damage instead of substituting a different grenade.",
+    "required": [
+      "Tripmine Grenade",
+      "Knife Trick",
+      "Gambler's Dodge",
+      "Knock Em Down",
+      "On Your Mark"
+    ],
+    "optional": [
+      "Blade Barrage",
+      "Ember of Torches",
+      "Ember of Singeing",
+      "Ember of Ashes",
+      "Ember of Searing"
+    ],
+    "stats": [
+      "Grenade",
+      "Health",
+      "Class"
+    ],
+    "perks": [
+      "Demolitionist",
+      "Incandescent",
+      "Heal Clip"
+    ],
+    "mods": [
+      "Bomber",
+      "Impact Induction",
+      "Firepower",
+      "Recuperation"
+    ],
+    "steps": [
+      "Land Tripmine Grenade so the blast deals ability damage.",
+      "Use Knife Trick and other qualifying ability damage to feed the exotic grenade return.",
+      "Use Gambler's Dodge near a target to restore the knife, then throw the next Tripmine when ready."
+    ],
+    "cautions": [
+      "Tripmine Grenade is required. Healing Grenade does not substitute.",
+      "Returns depend on landing the damage required by the current intrinsic."
+    ],
+    "sources": [
+      "https://www.bungie.net/7/en/News/article/destiny_update_8_1_0"
+    ]
+  },
+  {
+    "id": "hunter-shinobu",
+    "classType": 1,
+    "goals": [
+      "grenade"
+    ],
+    "title": "Tracking Skip grenade pressure",
+    "element": "Arc",
+    "exotic": "Shinobu's Vow",
+    "guard": "skip grenade",
+    "priority": {
+      "solo": 88,
+      "team": 89,
+      "endgame": 91
+    },
+    "summary": "Choose this alternative if you prefer an Arc Skip Grenade direction.",
+    "why": "The exotic specializes in Skip Grenade. Use the current intrinsic recharge interaction and grenade-focused weapons between throws.",
+    "required": [
+      "Skip Grenade",
+      "Flow State",
+      "Lethal Current"
+    ],
+    "optional": [
+      "Disorienting Blow",
+      "Gambler's Dodge",
+      "Gathering Storm",
+      "Spark of Shock",
+      "Spark of Ions",
+      "Spark of Recharge",
+      "Spark of Resistance"
+    ],
+    "stats": [
+      "Grenade",
+      "Health",
+      "Class"
+    ],
+    "perks": [
+      "Demolitionist",
+      "Voltshot",
+      "Heal Clip"
+    ],
+    "mods": [
+      "Firepower",
+      "Bomber",
+      "Recuperation"
+    ],
+    "steps": [
+      "Throw Skip Grenade when its seekers can reach and damage targets.",
+      "Use the exotic energy-return interaction described below to rebuild a charge.",
+      "Use Demolitionist weapon kills and selected Arc pickup effects between grenades."
+    ],
+    "cautions": [
+      "Skip Grenade is required and its seekers must connect."
+    ],
+    "sources": []
+  }
+];
+const normalize=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
+const subclassNames={Solar:['solar','dawnblade','sunbreaker','gunslinger'],Arc:['arc','stormcaller','striker','arcstrider'],Void:['void','voidwalker','sentinel','nightstalker']};
+const contexts=['solo','team','solo-endgame','team-endgame'];
+const indexes=new WeakMap();
+function index(catalog){
+ if(indexes.has(catalog))return indexes.get(catalog);
+ const refs=new Map((catalog.references||[]).map(i=>[i.hash,i])),names=new Map();
+ for(const i of [...catalog.items,...(catalog.references||[])]){const key=normalize(i.name);if(!names.has(key))names.set(key,[]);names.get(key).push(i);}
+ const value={refs,names};indexes.set(catalog,value);return value;
+}
+function intrinsic(item){
+ return [item.description,...I.entries(item).flatMap(s=>s.options.filter(p=>p.hash===s.initial||p.category==='intrinsics'||(s.options.length===1&&/intrinsic/i.test(p.category||''))).map(p=>p.description))].filter(Boolean).join('\n');
+}
+function equipment(catalog,name,inventory=[],kind){
+ const owned=new Set(inventory.map(i=>i.hash));
+ return (index(catalog).names.get(normalize(name))||[]).filter(i=>i.kind&&(kind?i.kind===kind:true)&&i.tier==='Exotic').sort((a,b)=>Number(owned.has(b.hash))-Number(owned.has(a.hash))||Number(!!b.source)-Number(!!a.source)||a.hash-b.hash)[0];
+}
+function chooseSubclass(catalog,recipe){
+ const allowed=(subclassNames[recipe.element]||[]).map(normalize);
+ return (catalog.references||[]).filter(i=>i.itemType===16&&i.classType===recipe.classType&&allowed.includes(normalize(i.name))).sort((a,b)=>(b.sockets?.length||0)-(a.sockets?.length||0)||a.hash-b.hash)[0];
+}
+function fragmentCapacity(catalog,abilities){
+ const stat=(catalog.stats||[]).find(s=>/fragment.*(slot|capacity)|(slot|capacity).*fragment/i.test(s.name));
+ if(!stat)return null;
+ const refs=index(catalog).refs;
+ return Object.values(abilities).map(h=>refs.get(h)).filter(i=>i&&/aspect/i.test(i.category)).reduce((n,i)=>n+(i.investmentStats||[]).filter(s=>s.statTypeHash===stat.hash).reduce((v,s)=>v+s.value,0),0);
+}
+function bindAbilities(catalog,subclass,required=[],optional=[]){
+ const refs=index(catalog).refs,abilities={},missing=[],unassigned=[],used=new Set();
+ // Assign scarce pools first. Two requested aspects/fragments may share the same
+ // legal pools, but must occupy separate sockets and remain distinct.
+ const request=required.map(name=>({name,options:(subclass?.sockets||[]).flatMap(s=>s.options.map(h=>({socket:s.index,plug:refs.get(h)})).filter(x=>x.plug&&normalize(x.plug.name)===normalize(name)))})).sort((a,b)=>a.options.length-b.options.length);
+ for(const r of request){const match=r.options.find(x=>abilities[x.socket]===undefined&&!used.has(x.plug.hash));if(!match){missing.push(r.name);continue;}abilities[match.socket]=match.plug.hash;used.add(match.plug.hash);}
+ let count=0;const capacity=fragmentCapacity(catalog,abilities);
+ for(const name of optional){
+ const candidates=(subclass?.sockets||[]).flatMap(s=>s.options.map(h=>({socket:s.index,plug:refs.get(h)})).filter(x=>x.plug&&normalize(x.plug.name)===normalize(name)));
+ const match=candidates.find(x=>abilities[x.socket]===undefined&&!used.has(x.plug.hash));
+ if(!match){unassigned.push({name,reason:candidates.length?'No free compatible socket':'Not present in the selected subclass pool'});continue;}
+ if(/fragment/i.test(match.plug.category)&&(capacity===null||count>=capacity)){unassigned.push({name,reason:capacity===null?'Fragment capacity is not published in the available definitions':'Selected aspect fragment capacity reached'});continue;}
+ abilities[match.socket]=match.plug.hash;used.add(match.plug.hash);if(/fragment/i.test(match.plug.category))count++;
+ }
+ return {abilities,missing,unassigned,capacity};
+}
+function resolve(catalog,recipe,inventory=[]){
+ const armor=equipment(catalog,recipe.exotic,inventory,'Armor'),subclass=chooseSubclass(catalog,recipe),problems=[];
+ if(!armor)problems.push('Exotic armor definition missing: '+recipe.exotic);
+ else if(armor.classType!==recipe.classType)problems.push('Exotic armor class mismatch');
+ else if(!new RegExp(recipe.guard,'i').test(intrinsic(armor)))problems.push('The current exotic description no longer supports this checked direction.');
+ if(!subclass)problems.push(recipe.element+' subclass definition missing for this class');
+ const bound=bindAbilities(catalog,subclass,recipe.required,recipe.optional);
+ problems.push(...bound.missing.map(n=>'Required ability unavailable: '+n));
+ return {recipe,armor,subclass,...bound,problems,available:problems.length===0};
+}
+function recommend(catalog,options={},inventory=[]){
+ const classType=Number(options.classType??2),goal=options.goal||'melee',context=options.context||'solo',ownership=options.ownership||'all',element=options.element||'';
+ if(![0,1,2].includes(classType)||!goals.some(g=>g.id===goal)||!contexts.includes(context)||!['all','prefer','owned'].includes(ownership))throw Error('Invalid build direction preferences');
+ const owned=new Set(inventory.map(i=>i.hash)),eligible=[],blocked=[];
+ for(const recipe of recipes.filter(r=>r.classType===classType&&r.goals.includes(goal)&&(!element||r.element===element))){
+ const resolved=resolve(catalog,recipe,inventory),ownedAnchor=resolved.armor&&owned.has(resolved.armor.hash),scope=context.startsWith('solo')?'solo':'team';
+ if(ownership==='owned'&&!ownedAnchor){blocked.push({...resolved,problems:[...resolved.problems,'This core exotic is not recorded in your inventory.']});continue;}
+ if(!resolved.available){blocked.push(resolved);continue;}
+ const contextScore=context.endsWith('endgame')?(recipe.priority[scope]+recipe.priority.endgame)/2:recipe.priority[scope];
+ const rankingWeight=contextScore+(ownership==='prefer'&&ownedAnchor?40:0);
+ const reason=[scope==='solo'?'Selected for personal PvE play':'Selected for fireteam PvE play'];
+ if(context.endsWith('endgame'))reason.push('Reliability in harder encounters is weighted more heavily.');
+ if(ownership==='prefer'&&ownedAnchor)reason.push('You already own the core exotic.');
+ eligible.push({...resolved,ownedAnchor:!!ownedAnchor,rankingWeight,reason,context,goal,ownership,evidence:'Curated direction checked against official manifest definitions',verified:catalog.updated||null,manifest:catalog.version||null});
+ }
+ eligible.sort((a,b)=>b.rankingWeight-a.rankingWeight||a.recipe.id.localeCompare(b.recipe.id));
+ return {directions:eligible,blocked,inventoryKnown:inventory.length>0,options:{classType,goal,context,ownership,element}};
+}
+function targetRoll(item,perks,objective){
+ const chosen=new Map(I.roll(item,objective).map(p=>[p.socket,{socket:p.socket,hash:p.hash}]));
+ for(const socket of I.entries(item)){
+ const matches=socket.options.filter(p=>perks.some(n=>normalize(n)===normalize(p.name))).sort((a,b)=>perks.findIndex(n=>normalize(n)===normalize(a.name))-perks.findIndex(n=>normalize(n)===normalize(b.name))||a.hash-b.hash);
+ if(matches.length)chosen.set(socket.index,{socket:socket.index,hash:matches[0].hash});
+ }
+ return [...chosen.values()].sort((a,b)=>a.socket-b.socket);
+}
+function weaponSuggestions(catalog,direction,inventory=[],limit=8){
+ const {recipe}=direction,owned=new Set(inventory.map(i=>i.hash)),result=[];
+ for(const item of catalog.items){
+ if(item.kind!=='Weapon'||!['Legendary','Exotic'].includes(item.tier))continue;
+ const matches=[...new Set(I.entries(item).flatMap(s=>s.options.filter(p=>recipe.perks.some(n=>normalize(n)===normalize(p.name))).map(p=>p.name)))];
+ const named=recipe.weapon&&normalize(item.name)===normalize(recipe.weapon);
+ if(!matches.length&&!named)continue;
+ const matchingElement=item.damage===recipe.element;
+ const value=(named?50:0)+matches.reduce((n,p)=>n+10-recipe.perks.findIndex(k=>normalize(k)===normalize(p)),0)+(matchingElement?5:0)+(owned.has(item.hash)?20:0);
+ result.push({item,matches,named:!!named,owned:owned.has(item.hash),value,reason:named?'Optional weapon-driven melee energy engine':matches.join(', ')+(matchingElement?' · matches '+recipe.element:'')});
+ }
+ return result.sort((a,b)=>b.value-a.value||a.item.hash-b.item.hash).slice(0,limit);
+}
+function wishlistTargets(catalog,direction,inventory=[]){
+ const owned=new Set(inventory.map(i=>i.hash)),targets=[];
+ if(!direction.armor)return targets;
+ if(!owned.has(direction.armor.hash))targets.push({hash:direction.armor.hash,name:direction.armor.name,source:direction.armor.source||'Source unknown',priority:1,reason:'Core exotic for '+direction.recipe.title,roll:[]});
+ const suggestion=weaponSuggestions(catalog,direction,inventory,20).find(s=>s.item.tier==='Legendary'&&!owned.has(s.item.hash));
+ if(suggestion)targets.push({hash:suggestion.item.hash,name:suggestion.item.name,source:suggestion.item.source||'Source unknown',priority:2,reason:'Optional supporting weapon: '+suggestion.reason,roll:targetRoll(suggestion.item,direction.recipe.perks,goals.find(g=>g.id===direction.goal)?.objective)});
+ return targets;
+}
+function makeBuild(catalog,recipeId,options={},inventory=[]){
+ const recipe=recipes.find(r=>r.id===recipeId);if(!recipe)throw Error('Unknown build direction');
+ if(Number(options.classType??recipe.classType)!==recipe.classType)throw Error('This direction belongs to another Guardian class');
+ const direction=resolve(catalog,recipe,inventory);
+ if(!direction.available)throw Error(direction.problems.join(' '));
+ const goal=options.goal||recipe.goals[0];if(!recipe.goals.includes(goal))throw Error('Direction does not support that goal');
+ const ownedOnly=options.ownership==='owned',ownedPreferred=options.ownership==='prefer'||ownedOnly;
+ const anchorInstance=inventory.find(i=>i.hash===direction.armor.hash);
+ if(ownedOnly&&!anchorInstance)throw Error('The required exotic is not in your recorded inventory');
+ const seed=I.newBuild();Object.assign(seed,{name:recipe.title,classType:recipe.classType,objective:goals.find(g=>g.id===goal).objective,subclassHash:direction.subclass.hash,abilities:direction.abilities,priorities:recipe.stats,equipment:[{hash:direction.armor.hash,instanceId:anchorInstance?.instanceId,perks:[],locked:true,reason:recipe.why}],activity:options.context?.startsWith('team')?'General PvE':'Solo PvE',difficulty:options.context?.endsWith('endgame')?'Master':'Standard',ownedOnly,ownedPreferred,guide:{id:recipe.id,goal,title:recipe.title,element:recipe.element,exotic:recipe.exotic,steps:recipe.steps,cautions:recipe.cautions,required:recipe.required,optional:recipe.optional,unassigned:direction.unassigned,manifest:catalog.version,verified:catalog.updated,evidence:'Curated direction with official socket checks'},notes:recipe.why+'\n\nGameplay loop:\n'+recipe.steps.map((s,i)=>(i+1)+'. '+s).join('\n')});
+ Object.assign(seed,I.configuredAbilities(seed,catalog));
+ const suggestions=weaponSuggestions(catalog,{...direction,goal},inventory,100);
+ const weapon=suggestions.find(s=>(!ownedOnly||s.owned)&&s.item.tier==='Legendary');
+ if(weapon){const instance=inventory.find(i=>i.hash===weapon.item.hash);seed.equipment.push({hash:weapon.item.hash,instanceId:instance?.instanceId,perks:instance?.perks||targetRoll(weapon.item,recipe.perks,seed.objective),locked:true,reason:weapon.reason});}
+ const generated=I.generate(catalog,seed,{ownedOnly,ownedPreferred,inventory,alternatives:1})[0];
+ if(!generated)throw Error('No legal loadout can be built for this direction with the selected inventory constraints');
+ generated.name=recipe.title;
+ // Remaining weapons are flexible slots. Tailor their legal socket choices to
+ // the guide without replacing actual owned-instance perks.
+ for(const e of generated.equipment){const item=catalog.items.find(i=>i.hash===e.hash);if(item?.kind==='Weapon'&&!e.instanceId)e.perks=targetRoll(item,recipe.perks,seed.objective);}
+ // Add only explicitly suggested mods, respecting the selected item's actual pool.
+ for(const e of generated.equipment){const item=catalog.items.find(i=>i.hash===e.hash);if(item?.kind!=='Armor')continue;let energy=0;
+ for(const socket of I.entries(item)){const p=socket.options.filter(p=>recipe.mods?.some(n=>normalize(n)===normalize(p.name))&&p.energyCost>0&&p.energyCost+energy<=10).sort((a,b)=>recipe.mods.findIndex(n=>normalize(n)===normalize(a.name))-recipe.mods.findIndex(n=>normalize(n)===normalize(b.name))||a.hash-b.hash)[0];if(p){generated.mods.push({itemHash:item.hash,socket:socket.index,hash:p.hash});energy+=p.energyCost;}}
+ }
+ const warnings=I.validate(generated,catalog);if(warnings.length)throw Error('Generated direction failed validation: '+warnings.join(' '));
+ return generated;
+}
+const api={goals,recipes,normalize,intrinsic,resolve,recommend,makeBuild,weaponSuggestions,wishlistTargets,bindAbilities,fragmentCapacity};
+if(typeof module!=='undefined')module.exports=api;else root.Directions=api;
+})(globalThis);

@@ -23,6 +23,7 @@ app.whenReady().then(async()=>{
  handle('state:save',s=>store.save(s));
  handle('config:save',configSave);
  handle('build:generate',(build,options)=>task({task:'generate',catalog,build,options}));
+ handle('build:direction',(recipeId,options)=>task({task:'direction',catalog,recipeId,options,inventory:store.read().inventory}));
  handle('json:export',exportJSON);handle('json:import',importJSON);
  handle('auth:begin',()=>account.begin());handle('auth:finish',value=>account.finish(value));handle('auth:logout',()=>account.logout());
  handle('account:memberships',()=>account.memberships());

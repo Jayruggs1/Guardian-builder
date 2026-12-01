@@ -1,9 +1,9 @@
-Lightforge 0.3.1 Preview
+Lightforge 0.4.0: Build for me
 
-A Windows equipment and build workbench with bundled official Bungie definitions, named local builds, valid-column weapon roll suggestions, armor set bonuses, equipment alternatives with optional ability/mod filling, conditional gameplay cycles, farming goals, public Bungie account integration, vault review, comparison and measured-input calculators.
+Choose your Guardian class, then choose Healing, Grenade spam, or Melee spam. Lightforge recommends a checked exotic/subclass direction, explains how to play it, shows weapon perk targets and stat priorities, and provides one-click build creation or farming goals.
 
-Download the x64 NSIS installer for desktop/Start menu shortcuts and uninstall support, or choose the portable executable.
+Includes 15 curated directions across Warlock, Titan, and Hunter. Recommendations change for solo versus fireteam play, harder encounters, subclass preference, and recorded exotic ownership. Each direction must resolve its exotic, subclass, and required abilities against the official manifest before being recommended. The actual loadout preserves the core exotic and validates equipment, sockets, and armor mod energy.
 
-This preview is not the complete advanced product specification. It does not claim verified best builds, complete mechanical loops, current encounter loot tables, measured exotic subclass rankings or full modern armor optimization. See LIMITATIONS.md and README in the repository for exact scope and configuration. Personal Bungie integration requires your public client registration; core local features do not.
+Directions are curated recommendations, not measured global rankings. Optional fragments remain a checklist when the API does not publish reliable capacity. Ownership and unlocks require an account or inventory import to check. PvE guidance only.
 
-The application is unsigned. Windows SmartScreen may display a publisher warning.
+Download the Windows x64 installer or portable application below. Existing local builds and goals are preserved. The unsigned installer may trigger Windows SmartScreen.

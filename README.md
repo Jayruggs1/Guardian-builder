@@ -1,6 +1,6 @@
 # Lightforge
 
-Local Windows desktop workbench for Destiny 2. Version 0.3.1 is a preview with explicit evidence labels; it is not the complete advanced product described in the project brief.
+Local Windows desktop workbench for Destiny 2. Version 0.4.0 is a preview with explicit evidence labels; it is not the complete advanced product described in the project brief.
 
 ## Install
 Download the x64 NSIS installer from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases). Run it to install Lightforge, desktop and Start menu shortcuts, and the uninstaller. The portable executable requires no installation. Node.js and Git are not required by end users. No signing certificate is configured, so Windows SmartScreen may warn about an unrecognized publisher.
@@ -52,3 +52,12 @@ npm run dist
 Optionally set BUNGIE_API_KEY for the manifest endpoint. The Windows workflow tests live official ingestion, bundles definitions, smoke-tests development and packaged apps, builds x64 NSIS/portable binaries, and publishes a versioned prerelease only on success. Packaging uses --publish never; the workflow publishes explicitly using its scoped GitHub token. Increment package.json before a new release. No private credentials belong in the repository.
 
 Local data is under Electron's per-user Lightforge application-data directory. Back up from Settings. The SQLite database uses WAL transactions; game definitions use separate versioned JSON cache files with a previous copy.
+
+## Build for me
+The application opens to a goal-driven recommendation screen. Pick your class and choose Healing, Grenade spam, or Melee spam. Solo/team context, harder content, subclass preference and owned-core-exotic constraints change the recommendations.
+
+The recommended card explains the core exotic/subclass interaction, required abilities, gameplay steps, failure conditions, stat priorities, valid weapon-perk targets and official acquisition text. Create this build saves an eight-slot editable loadout with the core exotic locked. Farm missing gear adds prioritized targets to Farm Planner without overwriting existing goals.
+
+The 15 authored directions are curated choices, not a claim of mathematically best damage or healing. Each direction is gated by the current official exotic description, Guardian class, subclass and required socket membership. Weapon roll suggestions keep one option per column. The live audit generates and validates all 36 class/goal/context combinations. Missing optional fragments and unlock requirements are shown explicitly.
+
+Sources use the live official manifest and linked Bungie patch notes. Recommendations are PvE only. Recorded ownership describes definitions/instances you imported or synced; it is not inferred from browsing the catalog.

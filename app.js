@@ -124,7 +124,7 @@ window.LightforgeSmoke=async()=>{
  const b=activeBuild();b.name='Smoke build';await persist();duplicateBuild(b);await saving;
  if(state.builds.length!==initial+2)throw Error('Duplicate failed');
  const restored=await api.bootstrap();if(restored.state.builds.length!==state.builds.length)throw Error('Database persistence readback failed');
- const candidate=I.generate(catalog,b,{alternatives:1})[0];
+ const candidates=await api.generate(b,{alternatives:1});const candidate=candidates[0];
  if(catalog.items.length&&(!candidate||candidate.equipment.length!==8||I.validate(candidate,catalog).length))throw Error('Full equipment generation failed against manifest');
  if(candidate){state.builds.push(candidate);active=candidate.id;await persist();goto('build');}
  for(const type of ['Weapon','Armor']){const item=catalog.items.find(i=>i.kind===type);if(item){inspect(item);if(!$('modal').open)throw Error('Item detail did not open');$('modal').close();}}

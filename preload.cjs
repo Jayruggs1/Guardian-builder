@@ -1,0 +1,1 @@
+const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('lightforge',{read:()=>ipcRenderer.invoke('catalog:read'),sync:()=>ipcRenderer.invoke('catalog:sync')});

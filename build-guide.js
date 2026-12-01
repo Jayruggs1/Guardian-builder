@@ -53,7 +53,7 @@ function render(container,ctx){
  card.append(el('p',recipe.summary,'direction-summary'));
  if(state.settings.identity?.experience==='new')card.append(notice('This is a target loadout. Check the Exotic and ability unlocks in Destiny, practice the available abilities, then use the farm plan for missing gear.'));
  card.append(Learning.help(learningCtx,recipe));
- card.append(append(el('div',null,'row direction-actions'),button('Create this build',()=>ctx.create(recipe.id,settings),'primary'),button('Farm missing gear',()=>ctx.farm(direction,settings)),direction.ownedAnchor?chip('Exotic owned','green'):null));
+ card.append(append(el('div',null,'row direction-actions'),button('Create this build',()=>ctx.create(recipe.id,settings),'primary'),button('Farm missing gear',()=>ctx.farm(direction,settings)),button('Why these choices?',()=>ctx.explainDirection(direction,settings),'ghost'),direction.ownedAnchor?chip('Exotic owned','green'):null));
  const columns=el('div',null,'two'),gear=el('div'),loop=el('div');
  const selectedAbilities=Object.values(direction.abilities).map(h=>ctx.def(h)).filter(Boolean);
  gear.append(el('h3','Subclass & abilities'),Learning.abilityTiles(selectedAbilities.filter(i=>!Intelligence.isFragment(i)),learningCtx),el('h3','Fragments'));

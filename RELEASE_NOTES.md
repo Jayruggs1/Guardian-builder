@@ -1,15 +1,16 @@
-Lightforge 0.7.0: Your Guardian and a clearer starting point
+Lightforge 0.8.0: A focused dashboard and a build walkthrough
 
-A three-step setup asks your experience, class and preferred playstyle. Skip setup or run it again from Settings. New Lights get extra explanations; experienced players get compact stat priorities and an optional mechanics reference. Every feature stays available.
+The dashboard is now the home screen. One feature card highlights your active build, followed by three sections: Next step, Gear to pursue, and Learn your build. Up to three targets come from your actual saved loadout and show their purpose and acquisition source. Recorded inventory and targets marked acquired are excluded; unchecked ownership is labeled.
 
-Local Guardian profiles keep separate names, classes, subclasses, active saved builds and preview preferences. The header portrait and Build Guide reflect your active Guardian. Browsing recommendations never switches it. Activating a saved build for another class asks you to choose or create a matching profile.
+Your Guardian portrait stays in the upper-right corner at smaller window sizes. The large Guardian banner is removed from the Build Guide. The desktop minimum width is now 900 pixels.
 
-The Build Guide highlights one next step using your active build, self-reported equip-and-practice checks and recorded missing gear. Original class illustrations receive six subclass color and effect treatments. They are illustrations, not live in-game character renders.
+A Walkthrough tab in saved builds explains the core Exotic, essential and flexible abilities, actual set effects, stat priorities and gameplay loop. Why these choices? opens a preview walkthrough before saving. Modified core loadouts are flagged instead of repeating the original checked loop.
 
-Five pages: Build Guide, My Builds, Equipment, Farm Plan and Settings. Equipment includes Armor sets, Exotic armor and Weapons tabs with search, item inspection and tracking. Existing armor recommendations, two- and four-piece loadouts, farming routes, 31 focuses and 60 checked directions remain.
+Optional Exotic weapon pairings explain why they help, how to use them, and relevant conditions. Pairings require matching official effect text and respect weapon-type requirements. Legendary alternatives distinguish available perks from the rolls on your copy. Recommendations never silently replace saved equipment.
 
-The original supplied Glass Rook Digital creator logo appears at the bottom and links to https://glassrookdigital.com. Financial support stays hidden and disabled for a later configuration change.
+The five main pages are Dashboard, Build Guide, Equipment, Farm Plan and Settings. My builds remains accessible from the dashboard. Your original Glass Rook Digital footer credit and website link remain.
 
-Existing builds, notes, farm targets, inventory and setup checks are preserved. Guardian profiles are local; they do not switch characters or equip gear in Destiny. Account unlocks and live weekly rotations still require checking in game.
+Existing builds, profiles, notes, inventory, farm targets and checklist progress are preserved. Financial support remains disabled. Current offers, account unlocks and exact owned rolls still require checking in game.
 
 The Windows installer creates desktop and Start menu shortcuts. Update in Settings or install this version.
+

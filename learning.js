@@ -83,7 +83,7 @@ function statNotes(priorities,ctx){
 }
 function checklist(build,ctx){
  const saved=ctx.state.settings.buildChecks||{},checks=saved[build.id]||{},box=ctx.panel('Equip and practice'),items=[['exotic','Equip '+(build.guide?.exotic||'your chosen Exotic armor')],['abilities','Match the subclass, abilities and fragments below'],['armor','Equip the set pieces and look for the active set bonuses'],['practice','Practice the play loop in an easier activity']];
- box.append(ctx.el('p','This checklist records your progress. It does not equip gear in the game.','muted'));
+ box.classList.add('build-checklist');box.append(ctx.el('p','This checklist records your progress. It does not equip gear in the game.','muted'));
  for(const [key,label]of items)box.append(ctx.check(label,checks[key],value=>{const all=ctx.state.settings.buildChecks||={};all[build.id]||={};all[build.id][key]=value;ctx.persist();}));
  return box;
 }

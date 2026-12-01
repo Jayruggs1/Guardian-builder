@@ -17,7 +17,7 @@ app.whenReady().then(async()=>{
  store=new Store(directory());await loadConfig();
  catalog=manifest.choose(await manifest.read(directory()),await manifest.read(path.join(__dirname,'data')));
  account=new Account({directory:directory(),secure:safeStorage,shell,settings:()=>configuration});
- win=new BrowserWindow({width:1530,height:1000,minWidth:1050,minHeight:700,backgroundColor:'#0b1019',show:!smoke,icon:path.join(__dirname,'assets/icon.ico'),webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+ win=new BrowserWindow({width:1530,height:1000,minWidth:900,minHeight:700,backgroundColor:'#0b1019',show:!smoke,icon:path.join(__dirname,'assets/icon.ico'),webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());win.webContents.session.setPermissionRequestHandler((_,__,callback)=>callback(false));
  handle('bootstrap',()=>({catalog,state:store.read(),version:app.getVersion(),config:{configured:!!configuration.apiKey,clientId:configuration.clientId||'',redirectUri:configuration.redirectUri||''}}));
  handle('catalog:sync',()=>{if(!activeSync)activeSync=task({task:'sync',options:{directory:directory(),apiKey:configuration.apiKey||process.env.BUNGIE_API_KEY||''}}).then(c=>{catalog=c;return c;}).finally(()=>{activeSync=null;});return activeSync;});

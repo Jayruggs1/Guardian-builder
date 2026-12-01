@@ -1,8 +1,8 @@
-const fs=require('node:fs/promises'),path=require('node:path'),D=require('../directions.js'),{unpack}=require('../catalog.cjs');
+const fs=require('node:fs/promises'),path=require('node:path'),D=require('../directions.js'),B=require('../build-insights.js'),{unpack}=require('../catalog.cjs');
 (async()=>{
  const c=unpack(JSON.parse(await fs.readFile(path.join(__dirname,'../data/catalog.json'),'utf8'))),icons=new Set(),add=i=>{if(/^\/common\/destiny2_content\/icons\/[a-z0-9/_-]+\.(jpg|png)$/i.test(i?.icon||''))icons.add(i.icon);};
  for(const i of c.items)if(i.setHash||(i.kind==='Armor'&&i.tier==='Exotic'&&D.recipes.some(r=>D.normalize(r.exotic)===D.normalize(i.name))))add(i);
- for(const r of D.recipes){const d=D.resolve(c,r);if(!d.available)continue;add(d.subclass);for(const h of Object.values(d.abilities))add(c.references.find(i=>i.hash===h));for(const w of D.weaponSuggestions(c,d,[],2))add(w.item);}
+ for(const r of D.recipes){const d=D.resolve(c,r);if(!d.available)continue;add(d.subclass);for(const h of Object.values(d.abilities))add(c.references.find(i=>i.hash===h));for(const w of D.weaponSuggestions(c,d,[],2))add(w.item);for(const context of ['solo','team'])for(const w of B.pairings(c,d,[],context).exotics)add(w.item);}
  const folder=path.join(__dirname,'../assets/icons');await fs.mkdir(folder,{recursive:true});
  const pending=[...icons].slice(0,process.argv.includes('--sample')?3:Infinity);let ok=0,failed=0;
  async function worker(){

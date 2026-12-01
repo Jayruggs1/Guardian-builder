@@ -1,6 +1,7 @@
 const {app,BrowserWindow,ipcMain,dialog,shell,safeStorage}=require('electron');
 const fs=require('node:fs/promises'),path=require('node:path'),{Worker}=require('node:worker_threads');
 const {Store}=require('./services/storage.cjs'),manifest=require('./services/manifest.cjs'),{Account,inventoryFromProfile}=require('./services/account.cjs');
+const {externalURL}=require('./services/links.cjs');
 const smoke=process.argv.includes('--smoke-test');if(smoke)app.setPath('userData',path.join(app.getPath('temp'),'lightforge-smoke-'+process.pid));
 let win,store,account,configuration={},catalog,activeSync,updater,updateStatus={state:'idle'};
 const directory=()=>app.getPath('userData');
@@ -28,7 +29,7 @@ app.whenReady().then(async()=>{
  handle('auth:begin',()=>account.begin());handle('auth:finish',value=>account.finish(value));handle('auth:logout',()=>account.logout());
  handle('account:memberships',()=>account.memberships());
  handle('account:profile',async selection=>{const profile=await account.profile(selection);return {inventory:inventoryFromProfile(profile),characters:Object.entries(profile.characters?.data||{}).map(([id,c])=>({id,...c})),collections:profile.profileCollectibles?.data||null};});
- handle('external:open',value=>{const u=new URL(value);if(u.protocol!=='https:'||!['www.bungie.net','bungie.net','github.com'].includes(u.hostname))throw Error('Unsupported external link');return shell.openExternal(u.href);});
+ handle('external:open',value=>shell.openExternal(externalURL(value)));
  try{updater=require('electron-updater').autoUpdater;updater.allowPrerelease=true;updater.autoDownload=false;updater.autoInstallOnAppQuit=false;updater.on('error',e=>{updateStatus={state:'error',message:e.message};send('update',updateStatus);});for(const name of ['checking-for-update','update-available','update-not-available','update-downloaded'])updater.on(name,info=>{updateStatus={state:name,version:info?.version};send('update',updateStatus);});updater.on('download-progress',p=>send('update',{state:'downloading',percent:Math.round(p.percent)}));}catch{}
  handle('update:check',async()=>{if(!app.isPackaged||!updater)return {state:'unavailable',message:'Updates are available in installed release builds.'};await updater.checkForUpdates();return updateStatus;});
  handle('update:download',async()=>{if(!updater||updateStatus.state!=='update-available')throw Error('Check for an update first');await updater.downloadUpdate();return updateStatus;});

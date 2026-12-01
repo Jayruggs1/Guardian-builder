@@ -20,7 +20,7 @@ function render(container,ctx){
  if(key==='context'&&value==='pvp'){settings.goal='pvp';settings.secondary='';}
  if(key==='context'&&value!=='pvp'&&settings.goal==='pvp')settings.goal='balanced';
  if(key==='classType'){const available=new Set(D.supportedGoals(value).map(g=>g.id));if(!available.has(settings.goal))settings.goal='balanced';if(!available.has(settings.secondary))settings.secondary='';}
- if(key!=='directionId')delete settings.directionId;state.settings.guide={...settings};persist();ctx.rerender();};
+ if(key!=='directionId')delete settings.directionId;state.settings.guide={...settings};Guardian.savePreferences(state,settings);persist();ctx.rerender();};
  const controls=el('div',null,'guide-controls');
  controls.append(field('Guardian class',select([[2,'Warlock'],[0,'Titan'],[1,'Hunter']],settings.classType,v=>change('classType',Number(v)))),
  field('Where will you play?',select([['solo','Solo PvE'],['team','Fireteam PvE'],['solo-endgame','Harder solo PvE'],['team-endgame','Harder fireteam PvE'],['pvp','Crucible / PvP']],settings.context,v=>change('context',v))));
@@ -51,6 +51,7 @@ function render(container,ctx){
  card.dataset.element=recipe.element.toLowerCase();
  card.append(append(el('div',null,'row build-tags'),chip(['Titan','Hunter','Warlock'][settings.classType]),chip(recipe.element),chip(D.goals.find(g=>g.id===settings.goal).label)));
  card.append(el('p',recipe.summary,'direction-summary'));
+ if(state.settings.identity?.experience==='new')card.append(notice('This is a target loadout. Check the Exotic and ability unlocks in Destiny, practice the available abilities, then use the farm plan for missing gear.'));
  card.append(Learning.help(learningCtx,recipe));
  card.append(append(el('div',null,'row direction-actions'),button('Create this build',()=>ctx.create(recipe.id,settings),'primary'),button('Farm missing gear',()=>ctx.farm(direction,settings)),direction.ownedAnchor?chip('Exotic owned','green'):null));
  const columns=el('div',null,'two'),gear=el('div'),loop=el('div');

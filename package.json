@@ -1,16 +1,28 @@
 {
   "name": "lightforge",
-  "version": "0.2.0",
-  "description": "Destiny 2 buildcrafting companion",
+  "version": "0.3.0",
+  "description": "Local Destiny 2 equipment intelligence and build workbench",
+  "author": "Glass Rook Digital",
   "main": "main.cjs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Jayruggs1/Guardian-builder.git"
+  },
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis",
-    "test": "node --test"
+    "test": "node --test",
+    "check": "node scripts/check.cjs",
+    "sync:data": "node scripts/sync-data.cjs",
+    "icon": "node scripts/icon.cjs",
+    "smoke": "electron . --smoke-test",
+    "dist": "electron-builder --win nsis portable --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.6.2"
   },
   "devDependencies": {
-    "electron": "^39.0.0",
-    "electron-builder": "^26.0.12"
+    "electron": "39.8.10",
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "com.lightforge.desktop",
@@ -22,17 +34,40 @@
       "app.js",
       "style.css",
       "catalog.cjs",
-      "package.json",
-      "engine.js"
+      "engine.js",
+      "intelligence.js",
+      "services/**",
+      "data/catalog.json",
+      "assets/icon.ico",
+      "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Jayruggs1",
+        "repo": "Guardian-builder",
+        "releaseType": "prerelease"
+      }
     ],
     "win": {
-      "target": "nsis"
+      "icon": "assets/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "shortcutName": "Lightforge",
+      "uninstallDisplayName": "Lightforge",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Lightforge-Setup-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Lightforge-Portable-${version}-${arch}.${ext}"
     }
   }
 }

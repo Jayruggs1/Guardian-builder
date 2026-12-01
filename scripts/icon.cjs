@@ -1,0 +1,8 @@
+// Draw an original rook-and-spark icon with no external assets.
+const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
+const size=256,raw=Buffer.alloc(size*(1+size*4));
+for(let y=0;y<size;y++)for(let x=0;x<size;x++){const o=y*(1+size*4)+1+x*4;const rook=(y>68&&y<110&&x>64&&x<192&&((x<91)||(x>114&&x<142)||(x>165)))||(y>=105&&y<125&&x>64&&x<192)||(y>=120&&y<190&&x>82&&x<174)||(y>=188&&y<210&&x>63&&x<193);const spark=Math.abs(x-199)+Math.abs(y-41)<17;raw.set(rook||spark?[215,181,111,255]:[13,20,33,255],o);}
+function crc(buf){let c=0xffffffff;for(const b of buf){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;}
+function chunk(type,data){const t=Buffer.from(type),out=Buffer.alloc(data.length+12);out.writeUInt32BE(data.length);t.copy(out,4);data.copy(out,8);out.writeUInt32BE(crc(Buffer.concat([t,data])),data.length+8);return out;}
+const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(size);ihdr.writeUInt32BE(size,4);ihdr[8]=8;ihdr[9]=6;
+const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]),header=Buffer.alloc(22);header.writeUInt16LE(1,2);header.writeUInt16LE(1,4);header[6]=0;header[7]=0;header.writeUInt16LE(1,10);header.writeUInt16LE(32,12);header.writeUInt32LE(png.length,14);header.writeUInt32LE(22,18);fs.mkdirSync(path.join(__dirname,'../assets'),{recursive:true});fs.writeFileSync(path.join(__dirname,'../assets/icon.ico'),Buffer.concat([header,png]));

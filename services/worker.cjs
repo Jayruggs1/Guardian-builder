@@ -1,0 +1,2 @@
+const {parentPort,workerData}=require('node:worker_threads');
+(async()=>{try{let result;if(workerData.task==='sync')result=await require('./manifest.cjs').sync({...workerData.options,progress:message=>parentPort.postMessage({progress:message})});else if(workerData.task==='generate')result=require('../intelligence.js').generate(workerData.catalog,workerData.build,workerData.options);else throw Error('Unknown worker task');parentPort.postMessage({result});}catch(e){parentPort.postMessage({error:e.message});}})();

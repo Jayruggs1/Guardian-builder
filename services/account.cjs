@@ -1,0 +1,21 @@
+const crypto=require('node:crypto'),fs=require('node:fs/promises'),path=require('node:path');
+const {request}=require('./http.cjs');
+class Account{
+ constructor({directory,secure,shell,settings,fetcher=fetch}){Object.assign(this,{directory,secure,shell,settings,fetcher});this.pending=null;}
+ async token(){try{const b=await fs.readFile(path.join(this.directory,'account.bin'));const t=JSON.parse(this.secure.decryptString(b));if(t.expiresAt<Date.now())throw Error('Expired');return t.access_token;}catch{throw Error('Sign in to Bungie. Your session may have expired.');}}
+ async begin(){const c=this.settings();if(!c.apiKey||!/^\d+$/.test(c.clientId||''))throw Error('Set your Bungie API key and public OAuth client ID in Settings first.');if(!/^https:\/\//.test(c.redirectUri||''))throw Error('Set the HTTPS redirect URL registered for your Bungie application.');this.pending={state:crypto.randomBytes(32).toString('hex'),expires:Date.now()+600000};const u=new URL('https://www.bungie.net/en/OAuth/Authorize');u.search=new URLSearchParams({client_id:c.clientId,response_type:'code',state:this.pending.state,redirect_uri:c.redirectUri});await this.shell.openExternal(u.href);return {message:'Complete sign-in in your browser, then paste the full redirected URL here. It must match your configured redirect URL.'};}
+ async finish(value){if(!this.pending||this.pending.expires<Date.now())throw Error('Sign-in request expired. Start again.');let u;try{u=new URL(value);}catch{throw Error('Paste the complete redirected URL.');}const c=this.settings(),expected=new URL(c.redirectUri);if(u.origin!==expected.origin||u.pathname!==expected.pathname||u.searchParams.get('state')!==this.pending.state)throw Error('OAuth callback URL or state does not match.');if(!u.searchParams.get('code'))throw Error('Bungie did not return an authorization code.');this.pending=null;
+ if(!this.secure.isEncryptionAvailable())throw Error('Windows secure credential storage is unavailable.');
+ const t=await request('/platform/app/oauth/token/',{fetcher:this.fetcher,method:'POST',body:new URLSearchParams({grant_type:'authorization_code',code:u.searchParams.get('code'),client_id:c.clientId,redirect_uri:c.redirectUri}).toString()});if(!t.access_token||!t.expires_in)throw Error('Invalid Bungie token response');await fs.writeFile(path.join(this.directory,'account.bin'),this.secure.encryptString(JSON.stringify({access_token:t.access_token,expiresAt:Date.now()+t.expires_in*1000})));return {connected:true,expiresAt:Date.now()+t.expires_in*1000};}
+ async get(endpoint){return (await request(endpoint,{apiKey:this.settings().apiKey,token:await this.token(),fetcher:this.fetcher})).Response;}
+ memberships(){return this.get('/Platform/User/GetMembershipsForCurrentUser/');}
+ async profile({membershipType,membershipId}){if(![1,2,3,4,5,6,10].includes(Number(membershipType))||!/^\d+$/.test(String(membershipId)))throw Error('Invalid membership');return this.get('/Platform/Destiny2/'+membershipType+'/Profile/'+membershipId+'/?components=100,102,200,201,205,300,302,304,305,800,900');}
+ async logout(){this.pending=null;await fs.rm(path.join(this.directory,'account.bin'),{force:true});return {connected:false};}
+}
+function inventoryFromProfile(p){
+ const instances=p.itemComponents?.instances?.data||{},sockets=p.itemComponents?.sockets?.data||{},stats=p.itemComponents?.stats?.data||{},all=[...(p.profileInventory?.data?.items||[])];
+ for(const [id,c]of Object.entries(p.characterInventories?.data||{}))for(const i of c.items||[])all.push({...i,characterId:id});
+ for(const [id,c]of Object.entries(p.characterEquipment?.data||{}))for(const i of c.items||[])all.push({...i,characterId:id,equipped:true});
+ const seen=new Set();return all.filter(i=>i.itemInstanceId&&!seen.has(i.itemInstanceId)&&seen.add(i.itemInstanceId)).map(i=>({hash:i.itemHash,instanceId:i.itemInstanceId,bucketHash:i.bucketHash,characterId:i.characterId||'vault',equipped:!!i.equipped,locked:!!(i.state&1),tier:instances[i.itemInstanceId]?.gearTier,stats:Object.values(stats[i.itemInstanceId]?.stats||{}),perks:(sockets[i.itemInstanceId]?.sockets||[]).map((s,index)=>({socket:index,hash:s.plugHash})).filter(p=>p.hash),source:'Bungie account API',synced:new Date().toISOString()}));
+}
+module.exports={Account,inventoryFromProfile};

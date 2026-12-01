@@ -3,28 +3,60 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    tags:
-      - 'v*'
 permissions:
   contents: write
+concurrency:
+  group: lightforge-release
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - run: npm install
+      - run: npm run check
       - run: npm test
-      - run: npm run dist
+      - run: npm run icon
+      - name: Verify live Bungie ingestion and bundle offline definitions
+        run: npm run sync:data
+        env:
+          BUNGIE_API_KEY: ${{ secrets.BUNGIE_API_KEY }}
+      - name: Development application smoke test
+        run: npm run smoke
+      - name: Compile x64 installer and portable application
+        run: npm run dist
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Packaged application smoke test
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath '.\dist\win-unpacked\Lightforge.exe' -ArgumentList '--smoke-test' -PassThru -Wait -WindowStyle Hidden
+          if ($app.ExitCode -ne 0) { throw 'Packaged application failed smoke test' }
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Lightforge-Windows
-          path: dist/*.exe
-      - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
-        with:
-          files: dist/*.exe
+          path: |
+            dist/*.exe
+            dist/*.yml
+            dist/*.blockmap
+            smoke.png
+            package-lock.json
+      - name: Publish tested preview
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = node -p "require('./package.json').version"
+          $tag = "v$version"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --target ${{ github.sha }} --title "Lightforge $version Preview" --prerelease --notes-file RELEASE_NOTES.md
+            if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
+          }
+          gh release upload $tag dist/*.exe dist/*.yml dist/*.blockmap --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Release asset upload failed' }

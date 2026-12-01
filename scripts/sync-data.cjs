@@ -1,0 +1,2 @@
+const path=require('node:path'),{sync}=require('../services/manifest.cjs');
+sync({directory:path.join(__dirname,'../data'),apiKey:process.env.BUNGIE_API_KEY||'',progress:console.log}).then(c=>{console.log(JSON.stringify({version:c.version,items:c.items.length,sets:c.sets.length,activities:c.activities.length,counts:c.counts}));}).catch(e=>{console.error(e.message);process.exitCode=1;});

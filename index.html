@@ -1,10 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://www.bungie.net; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lightforge · Guardian workbench</title><link rel="stylesheet" href="style.css"></head>
-<body><aside id="sidebar"><div class="brand"><div class="sigil">♜</div><div>LIGHT<span>FORGE</span><small>GUARDIAN WORKBENCH</small></div></div><nav id="navigation" aria-label="Main navigation"></nav><div class="sidebar-bottom"><span class="live-dot"></span><span id="data-state">Offline ready</span><small id="version">Lightforge</small></div></aside>
-<div class="shell"><header><div><p class="eyebrow">DESTINY 2 / EQUIPMENT INTELLIGENCE</p><h1 id="title">Command center</h1></div><div class="header-actions"><span id="character-badge">Local workspace</span><button id="sync">↻ Sync game data</button></div></header><p id="status" class="status" role="status" aria-live="polite">Opening your workspace…</p><main id="content"></main><footer>Independent fan application. Destiny and its artwork belong to Bungie. Recommendations identify their evidence and limitations.</footer></div>
-<dialog id="modal"><div class="dialog-head"><h2 id="modal-title"></h2><button id="close-modal" aria-label="Close dialog">✕</button></div><div id="modal-content"></div></dialog>
-<div id="toast" role="status" aria-live="polite"></div>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Lightforge</title><link rel="stylesheet" href="style.css"></head>
+<body><header class="app-header"><div class="brand">♜ <span>LIGHTFORGE</span></div><nav id="navigation" aria-label="Main navigation"></nav><button id="sync" class="ghost">Sync gear</button></header>
+<main><div class="page-heading"><h1 id="title">Build for me</h1><span id="character-badge"></span></div><p id="status" role="status" aria-live="polite" hidden></p><div id="content"></div></main>
+<dialog id="modal"><div class="dialog-head"><h2 id="modal-title"></h2><button id="close-modal" aria-label="Close dialog">✕</button></div><div id="modal-content"></div></dialog><div id="toast" role="status" aria-live="polite"></div>
 <script src="engine.js"></script><script src="mechanics.js"></script><script src="intelligence.js"></script><script src="directions.js"></script><script src="build-guide.js"></script><script src="app.js"></script></body></html>

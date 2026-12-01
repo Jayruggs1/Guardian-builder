@@ -1,9 +1,11 @@
-Lightforge 0.4.0: Build for me
+Lightforge 0.4.1: Less clutter
 
-Choose your Guardian class, then choose Healing, Grenade spam, or Melee spam. Lightforge recommends a checked exotic/subclass direction, explains how to play it, shows weapon perk targets and stat priorities, and provides one-click build creation or farming goals.
+Four pages: Build for me, My builds, Farm list, and Settings.
 
-Includes 15 curated directions across Warlock, Titan, and Hunter. Recommendations change for solo versus fireteam play, harder encounters, subclass preference, and recorded exotic ownership. Each direction must resolve its exotic, subclass, and required abilities against the official manifest before being recommended. The actual loadout preserves the core exotic and validates equipment, sockets, and armor mod energy.
+The main screen shows one recommended build with its essential abilities, fragments, stat priorities, weapon perks, and play loop. Class and play context stay visible. Ownership and subclass filters are under More options. Alternative directions use one selector. Source notes and caveats live under Details.
 
-Directions are curated recommendations, not measured global rankings. Optional fragments remain a checklist when the API does not publish reliable capacity. Ownership and unlocks require an account or inventory import to check. PvE guidance only.
+Saved builds open to a readable loadout. Manual socket editing is under Edit loadout. Farming and wishlist screens are combined. The dashboard, encyclopedia navigation, tier lists, meta tracker, simulator, vault analysis, comparison screens, metrics and repeated descriptions are removed from the interface.
 
-Download the Windows x64 installer or portable application below. Existing local builds and goals are preserved. The unsigned installer may trigger Windows SmartScreen.
+Saved builds, farm goals, inventory, credentials, import/export, updates and the recommendation engine are preserved. Inventory tools are in Settings. No saved user data is deleted.
+
+Download the Windows x64 installer or portable executable. The unsigned installer may trigger Windows SmartScreen.

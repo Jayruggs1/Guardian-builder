@@ -1,15 +1,17 @@
-Lightforge 0.5.0: More build choices
+Lightforge 0.6.0: Armor, farming and a clearer path for New Lights
 
-Choose from 31 grouped focuses, including healing, survivability, team support, grenade and melee engines, Super generation, boss damage, burst and sustained damage, weapon engines, ammo support, crowd control, elemental effects, Prismatic / Transcendence and PvP dueling.
+Armor sets returns as one focused page. Browse all sets for your class, search bonuses and sources, compare recommendations, inspect every class piece, and read farming routes.
 
-The catalog now has 60 curated build directions across all three classes and all six subclasses. Each class offers the focuses for which it has a checked direction. Unsupported choices are marked clearly.
+The build guide now recommends compatible two- or four-piece armor targets around your Exotic. Those pieces are actually included in created builds and their exact missing pieces are added to the farm list. Patrol and matchmade routes are the default; raids and dungeons are optional.
 
-Add an optional secondary focus under More options. Compatible combinations are prioritized. If the current preferences have no checked combination, the guide says so and shows the primary focus.
+Saved builds show active set bonuses from their equipped armor. Apply a different set while preserving the Exotic, weapons and notes. A checklist helps track equipping and practicing the build.
 
-Weapon-specific directions lock a compatible weapon type into the created loadout. Suspend variants actually select Shackle Grenade. Stasis aspects and fragments use their official legacy socket categories and fragment capacities. Wormhusk Crown and Shinobu's Vow instructions reflect their current reworked effects.
+Core gear and ability icons are bundled for offline use. Duplicate weapon variants are collapsed in suggestions.
 
-The compact four-page interface remains. Saved builds, notes, farming targets, inventory and credentials are preserved.
+Ability icons, plain-language stat priorities, a New Light lesson and contextual explanations make the build easier to learn. The 31 focuses, 60 build directions and all six subclasses remain.
 
-Validation includes unit tests, browser workflow checks, live official-manifest build audits, packaged startup, silent installation, shortcuts and uninstallation.
+Farm instructions show the destination or vendor, how to get there, what to do and when rewards depend on a rotation or account requirements. Current weekly rotations and exact encounter drop tables are not claimed.
 
-Install using the Windows x64 setup executable, or update from Settings.
+The interface has five pages: Build for me, My builds, Armor sets, Farm list and Settings. Saved data is preserved.
+
+The Windows installer creates desktop and Start menu shortcuts. Update in Settings or install this version.

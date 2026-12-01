@@ -2,7 +2,7 @@
 'use strict';
 function render(container,ctx){
  const {D,catalog,state,el,append,button,panel,field,select,notice,empty,chip,image,inspect,persist}=ctx;
- const settings={classType:2,goal:'melee',context:'solo',ownership:'all',element:'',secondary:'',...(state.settings.guide||{})};
+ const settings={classType:2,goal:'melee',context:'solo',ownership:'all',element:'',secondary:'',farmAccess:'easy',...(state.settings.guide||{})};
  const supported=new Set(D.supportedGoals(settings.classType).map(g=>g.id));
  if(!supported.has(settings.goal))settings.goal='balanced';
  const focusSelect=(value,secondary=false)=>{
@@ -15,7 +15,7 @@ function render(container,ctx){
  }
  control.value=value;control.onchange=()=>change(secondary?'secondary':'goal',control.value);return control;
  };
- const change=(key,value)=>{settings[key]=value;
+ const change=(key,value)=>{settings[key]=value;if(['goal','classType','element','directionId','farmAccess'].includes(key)){delete settings.armorSetHash;delete settings.armorPieces;}
  if(key==='goal'){if(value==='pvp'){settings.context='pvp';settings.secondary='';}else if(settings.context==='pvp')settings.context='solo';if(settings.secondary===value)settings.secondary='';}
  if(key==='context'&&value==='pvp'){settings.goal='pvp';settings.secondary='';}
  if(key==='context'&&value!=='pvp'&&settings.goal==='pvp')settings.goal='balanced';
@@ -25,7 +25,7 @@ function render(container,ctx){
  controls.append(field('Guardian class',select([[2,'Warlock'],[0,'Titan'],[1,'Hunter']],settings.classType,v=>change('classType',Number(v)))),
  field('Where will you play?',select([['solo','Solo PvE'],['team','Fireteam PvE'],['solo-endgame','Harder solo PvE'],['team-endgame','Harder fireteam PvE'],['pvp','Crucible / PvP']],settings.context,v=>change('context',v))));
  const options=el('details',null,'guide-options');options.open=!!ctx.ui.guideOptions;options.ontoggle=()=>ctx.ui.guideOptions=options.open;
- options.append(el('summary','More options'),field('Secondary focus',focusSelect(settings.secondary,true)),field('Equipment preference',select([['all','Any gear'],['prefer','Prefer exotics I own'],['owned','Only exotics I own']],settings.ownership,v=>change('ownership',v))),
+ options.append(el('summary','More options'),field('Armor farming preference',select([['easy','Patrol & matchmade farms'],['all','Include raids & dungeons']],settings.farmAccess,v=>change('farmAccess',v))),field('Secondary focus',focusSelect(settings.secondary,true)),field('Equipment preference',select([['all','Any gear'],['prefer','Prefer exotics I own'],['owned','Only exotics I own']],settings.ownership,v=>change('ownership',v))),
  field('Subclass preference',select([['','Choose for me'],['Solar','Solar'],['Void','Void'],['Arc','Arc'],['Stasis','Stasis'],['Strand','Strand'],['Prismatic','Prismatic']],settings.element,v=>change('element',v))));
  controls.append(options);container.append(controls);
  const goals=el('div',null,'guide-focus');
@@ -45,15 +45,21 @@ function render(container,ctx){
  }
  if(settings.secondary)container.append(notice(result.secondaryMatched?'Prioritizing builds that cover both focuses.':'No checked combination covers both focuses with these preferences. Showing the primary focus.'));
  const direction=result.directions.find(d=>d.recipe.id===settings.directionId)||result.directions[0],{recipe,armor}=direction;
+ const learningCtx={...ctx,I:Intelligence,A:ArmorSets,D,catalog,state,ui:ctx.ui,open:ctx.open};
  const card=el('section',null,'panel direction-card recommended');
  card.append(append(el('div',null,'direction-title'),image(armor,'detail-icon'),append(el('div'),el('h2',recipe.title),el('p',recipe.element+' · '+armor.name,'gold-text'))));
+ card.dataset.element=recipe.element.toLowerCase();
+ card.append(append(el('div',null,'row build-tags'),chip(['Titan','Hunter','Warlock'][settings.classType]),chip(recipe.element),chip(D.goals.find(g=>g.id===settings.goal).label)));
  card.append(el('p',recipe.summary,'direction-summary'));
+ card.append(Learning.help(learningCtx,recipe));
  card.append(append(el('div',null,'row direction-actions'),button('Create this build',()=>ctx.create(recipe.id,settings),'primary'),button('Farm missing gear',()=>ctx.farm(direction,settings)),direction.ownedAnchor?chip('Exotic owned','green'):null));
  const columns=el('div',null,'two'),gear=el('div'),loop=el('div');
- gear.append(el('h3','Equip'),el('p',recipe.required.join(' · ')),el('h3','Fragments'));
+ const selectedAbilities=Object.values(direction.abilities).map(h=>ctx.def(h)).filter(Boolean);
+ gear.append(el('h3','Subclass & abilities'),Learning.abilityTiles(selectedAbilities.filter(i=>!Intelligence.isFragment(i)),learningCtx),el('h3','Fragments'));
  const fragments=Object.values(direction.abilities).map(h=>ctx.def(h)).filter(i=>i&&Intelligence.isFragment(i));
- gear.append(el('p',fragments.length?fragments.map(i=>i.name).join(' · '):'Review suggested fragments in Details.'),el('h3','Stats'),el('p',recipe.stats.join(' → ')),el('h3','Weapon perks'),el('p',recipe.perks.join(' · ')));
+ gear.append(fragments.length?Learning.abilityTiles(fragments,learningCtx,true):el('p','Review suggested fragments in Details.'),el('h3','Stats to prioritize'),Learning.statNotes(recipe.stats,learningCtx),el('h3','Weapon perks to look for'),el('p',recipe.perks.join(' · ')));
  loop.append(el('h3','Play loop'));const steps=el('ol');for(const step of recipe.steps)steps.append(el('li',step));loop.append(steps);
+ ArmorView.recommended(loop,direction,settings,{...learningCtx,compact:true,change,useSet:ctx.useSet,farmSet:ctx.farmSet,browseSets:ctx.browseSets,modal:ctx.modal});
  const weapons=D.weaponSuggestions(catalog,direction,state.inventory,2);
  if(weapons.length){loop.append(el('h3','Supporting weapons'));for(const w of weapons)loop.append(append(button('',()=>inspect(w.item),'weapon-link'),image(w.item),append(el('span'),el('strong',w.item.name),el('small',w.named?'Optional melee-energy weapon':w.reason||w.matches.join(' · ')))));}
  columns.append(gear,loop);card.append(columns);
@@ -65,3 +71,4 @@ function render(container,ctx){
 }
 root.BuildGuide={render};
 })(globalThis);
+

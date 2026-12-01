@@ -2,6 +2,7 @@
 'use strict';
 const I=typeof module!=='undefined'?require('./intelligence.js'):root.Intelligence;
 const Options=typeof module!=='undefined'?require('./build-options.js'):root.BuildOptions;
+const A=typeof module!=='undefined'?require('./armor-sets.js'):root.ArmorSets;
 const goals=Options.goals;
 const recipes=[
   {
@@ -996,14 +997,22 @@ function weaponSuggestions(catalog,direction,inventory=[],limit=8){
  }
  cache.set(recipe.cacheKey||recipe.id,result);
  }
- return cache.get(recipe.cacheKey||recipe.id).map(w=>({...w,owned:owned.has(w.item.hash),value:w.value+(owned.has(w.item.hash)?20:0)})).sort((a,b)=>b.value-a.value||a.item.hash-b.item.hash).slice(0,limit);
+ const seen=new Set();return cache.get(recipe.cacheKey||recipe.id).map(w=>({...w,owned:owned.has(w.item.hash),value:w.value+(owned.has(w.item.hash)?20:0)})).sort((a,b)=>b.value-a.value||a.item.hash-b.item.hash).filter(w=>{const key=[normalize(w.item.name),normalize(w.item.type),w.item.damage,w.item.bucketHash].join(':');if(seen.has(key))return false;seen.add(key);return true;}).slice(0,limit);
 }
-function wishlistTargets(catalog,direction,inventory=[]){
+function armorPlan(catalog,direction,options={},inventory=[]){
+ if(options.armorSetHash==='none')return null;
+ const weapon=weaponSuggestions(catalog,direction,inventory,100).find(w=>w.item.tier==='Legendary')?.item;
+ const rec=A.recommend(catalog,{...options,farmAccess:options.farmAccess||'easy',classType:direction.recipe.classType,goal:options.goal||direction.goal||direction.recipe.goals[0],recipe:direction.recipe,weapon},inventory)[0];
+ const hash=options.armorSetHash||rec?.hash;if(!hash)return null;
+ return A.plan(catalog,hash,direction.recipe.classType,Number(options.armorPieces)||rec?.recommendedPieces||4,direction.armor,inventory);
+}
+function wishlistTargets(catalog,direction,inventory=[],options={}){
  const owned=new Set(inventory.map(i=>i.hash)),targets=[];
  if(!direction.armor)return targets;
- if(!owned.has(direction.armor.hash))targets.push({hash:direction.armor.hash,name:direction.armor.name,source:direction.armor.source||'Source unknown',priority:1,reason:'Core exotic for '+direction.recipe.title,roll:[]});
+ if(!owned.has(direction.armor.hash))targets.push({hash:direction.armor.hash,name:direction.armor.name,source:direction.armor.source||'Source unknown',priority:1,reason:'Core exotic for '+direction.recipe.title,roll:[],farm:A.itemFarm(catalog,direction.armor)});
  const suggestion=weaponSuggestions(catalog,direction,inventory,20).find(s=>s.item.tier==='Legendary'&&!owned.has(s.item.hash));
  if(suggestion)targets.push({hash:suggestion.item.hash,name:suggestion.item.name,source:suggestion.item.source||'Source unknown',priority:2,reason:'Optional supporting weapon: '+suggestion.reason,roll:targetRoll(suggestion.item,direction.recipe.perks,goals.find(g=>g.id===direction.goal)?.objective)});
+ const setPlan=armorPlan(catalog,direction,options,inventory);if(setPlan)targets.push(...A.targets(catalog,setPlan,inventory));
  return targets;
 }
 function makeBuild(catalog,recipeId,options={},inventory=[]){
@@ -1024,6 +1033,8 @@ function makeBuild(catalog,recipeId,options={},inventory=[]){
  const weapon=suggestions.find(s=>(!ownedOnly||s.owned)&&s.item.tier==='Legendary');
  if(recipe.weaponTypes&&!weapon)throw Error('No compatible '+recipe.weaponTypes.join(' / ')+' definition is available for this direction');
  if(weapon){const instance=inventory.find(i=>i.hash===weapon.item.hash);seed.equipment.push({hash:weapon.item.hash,instanceId:instance?.instanceId,perks:instance?.perks||targetRoll(weapon.item,recipe.perks,seed.objective),locked:true,reason:weapon.reason});}
+ const setPlan=armorPlan(catalog,direction,{...options,goal},inventory);
+ if(setPlan){seed.equipment.push(...A.entriesForPlan(catalog,setPlan,inventory,seed.priorities));seed.armorPlan={setHash:setPlan.setHash,name:setPlan.name,count:setPlan.count};}
  const generated=I.generate(catalog,seed,{ownedOnly,ownedPreferred,inventory,alternatives:1})[0];
  if(!generated)throw Error('No legal loadout can be built for this direction with the selected inventory constraints');
  generated.name=recipe.title;
@@ -1037,6 +1048,7 @@ function makeBuild(catalog,recipeId,options={},inventory=[]){
  const warnings=I.validate(generated,catalog);if(warnings.length)throw Error('Generated direction failed validation: '+warnings.join(' '));
  return generated;
 }
-const api={goals,recipes,supportedGoals,recipeForGoal,normalize,intrinsic,resolve,recommend,makeBuild,weaponSuggestions,wishlistTargets,bindAbilities,fragmentCapacity};
+const api={armorPlan,goals,recipes,supportedGoals,recipeForGoal,normalize,intrinsic,resolve,recommend,makeBuild,weaponSuggestions,wishlistTargets,bindAbilities,fragmentCapacity};
 if(typeof module!=='undefined')module.exports=api;else root.Directions=api;
 })(globalThis);
+

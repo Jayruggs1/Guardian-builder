@@ -1,58 +1,58 @@
 # Lightforge
 
-Choose a build focus, optionally combine it with a second focus, and get a checked direction with gear, abilities, stat priorities, weapon perks and a play loop. Save an editable loadout and track the gear you need.
+Choose how you want to play. Get a build, learn why its parts fit, and work toward its armor and weapons.
 
 ## Install
-Get the Windows x64 installer or portable executable from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases). The installer adds desktop and Start menu shortcuts and an uninstaller. End users do not need Node.js or Git. The unsigned installer may trigger Windows SmartScreen.
+[Download the Windows installer](https://github.com/Jayruggs1/Guardian-builder/releases/download/v0.6.0/Lightforge-Setup-0.6.0-x64.exe), or get the portable application from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases).
+The installer creates desktop and Start menu shortcuts. Node.js and Git are not needed. Existing users can update in Settings. Builds, notes, farm targets and recorded inventory are preserved.
 
-Existing installations can update from Settings. Saved builds, notes, farm targets, inventory, protection records and credentials are preserved.
+## Five focused pages
+- **Build for me:** choose a class, one of 31 grouped focuses and optionally a second focus. See a checked build, ability icons, stat explanations, weapon perks, play loop and compatible armor target.
+- **My builds:** view and edit saved equipment, see actual active set bonuses, record an equip-and-practice checklist, change armor sets and farm missing pieces.
+- **Armor sets:** browse all sets in the bundled manifest for your class. Search names, bonuses or activities; compare recommendations; inspect both set effects, all five class pieces and farming routes.
+- **Farm list:** track exact missing pieces, grouped by activity or vendor, with routes and instructions for armor.
+- **Settings:** updates, optional inventory connection, import/export and backups.
 
-## Four pages
-- **Build for me:** class, play context, goal, one recommendation and its play loop. Additional filters and source notes are collapsed. Alternative directions use a selector.
-- **My builds:** saved loadouts and gameplay steps. Manual ability, socket and mod changes are under Edit loadout.
-- **Farm list:** prioritized acquisition targets, desired weapon rolls and acquired status.
-- **Settings:** updates, optional Bungie/inventory connection, backup and restore.
+The New Light lesson explains subclasses, Aspects, Fragments, Exotic limits, set thresholds and how to practice a build. Ability tiles open item details. Saving a build does not equip anything in Destiny.
 
-The old dashboard, encyclopedia navigation, simulator, comparison, vault analysis, tier lists and meta tracker have been removed from the interface and renderer. The recommendation and validation engine remains available behind the focused workflow.
+## Armor recommendations
+Armor suggestions use curated relationships between the actual set effects and your selected focus. They account for class, the chosen Exotic slot, relevant elements or weapon types, ownership and farming preference. Patrol and matchmade routes are prioritized by default; raids and dungeons can be included under More options.
 
-## Build focuses
-31 grouped choices cover defence and support, ability engines, damage and weapons, elemental effects, and Crucible dueling. All six subclasses are supported. The selector marks choices without a checked plan for the selected class. A secondary focus prioritizes directions supporting both; an unmatched combination is disclosed explicitly. PvP directions stay separate from PvE.
+Two- and four-piece targets reserve real compatible armor pieces in generated builds. The farm list receives those same pieces. Saved builds compute active bonuses from the equipment they actually contain. Changing a set preserves the Exotic, weapons and notes.
 
-## Data
-Official Bungie definitions are bundled for offline browsing and build creation. Sync gear checks the manifest version and refreshes the local cache. Recommendations resolve their exotic, subclass and required abilities against those definitions. Fragment capacity comes from official subclass energy-capacity data. Each weapon recommendation uses its own legal socket pool.
+These recommendations are qualitative guidance, not measured global rankings or exhaustive stat optimization. Account unlocks, expansion access and exact owned stat distributions still matter.
 
-The 60 authored directions are curated choices. They are not measured global power rankings. Current farmability, hidden multipliers, account unlocks and encounter-specific drop tables are not inferred from collectible source text. Source references and limitations are available under Details.
+## Data and farming
+Official Bungie equipment, armor sets, perks and subclass socket pools are bundled for offline use. Sync gear refreshes definitions. Key set, Exotic and ability icons are bundled for offline display. Ability descriptions include the visible official perk text when the item's own description is empty.
+
+Farming guidance combines manifest acquisition sources with reviewed Bungie activity and vendor guidance. Vendor offers must be previewed in game. The application does not claim to know today's live offers, this week's featured raids or dungeons, exact encounter drop tables or account-specific unlocks. Collections boilerplate is not used as a farming destination.
 
 Sources:
 - https://github.com/Bungie-net/api
-- https://github.com/Bungie-net/api/wiki/OAuth-Documentation
-- https://bungie-net.github.io/multi/schema_Destiny-Definitions-Items-DestinyEnergyCapacityEntry.html
-- Recipe-specific Bungie patch references are in directions.js.
+- https://www.bungie.net/7/en/News/Article/destiny_update_9_7_0
+- https://www.bungie.net/7/en/News/Article/dev_insights_return_of_the_director
+- https://www.bungie.net/7/en/News/Article/dev_insights_weapons_artifacts_focusing_preview
+- https://help.bungie.net/hc/en-us/articles/49848696022548-Destiny-2-Monument-of-Triumph-and-Update-9-7-0-Support-Guide
 
-No third-party proprietary dataset is redistributed. Destiny and its artwork belong to Bungie.
+Destiny and its artwork belong to Bungie. No third-party proprietary dataset is redistributed.
 
-## Optional Bungie inventory
-Offline recommendations do not need an account.
-1. Register a **Public** OAuth application at https://www.bungie.net/en/Application with an HTTPS redirect URL you control.
-2. Open Settings, Use my gear, Bungie connection. Enter the associated API key, client ID and exact redirect URL.
-3. Sign in in your system browser and paste the complete redirect URL into Lightforge.
-4. Complete sign-in and load your account.
-
-Keys and tokens are encrypted locally using Windows DPAPI through Electron safeStorage. Public clients have no client secret or refresh token; sign in again after expiration. The redirect page must not expose or log authorization URLs. Manual inventory JSON import is also available under Use my gear.
+## Optional inventory
+Offline recommendations work without an account. In Settings, use a public Bungie OAuth application to sync your inventory, or import inventory JSON. See the [Bungie OAuth documentation](https://github.com/Bungie-net/api/wiki/OAuth-Documentation).
+Keys and tokens are encrypted locally with Windows safeStorage. Public clients require another sign-in after access expires. No equipment transfer or automatic in-game equip is performed.
 
 ## Develop
 Node 24, Electron 39.8.10.
+
 ```text
 npm install
 npm run check
 npm test
 npm run icon
 npm run sync:data
+npm run cache:icons
 node scripts/verify-directions.cjs
 npm run smoke
 npm run dist
 ```
 
-The Windows workflow verifies live ingestion, every supported class/focus plus all 60 build profiles and combined-focus cases, application startup, packaged startup, silent installation, shortcuts and uninstallation before publishing. Packaging and publishing are separate. Increase package.json for each release.
-
-Local builds and goals use SQLite transactions; definitions use a separate recoverable cache. Back up the workspace from Settings.
+CI checks all curated profiles and supported focuses against fresh official data, verifies armor plans for every available set and class, and tests development startup, packaged startup, silent installation, shortcuts and uninstall before publishing.

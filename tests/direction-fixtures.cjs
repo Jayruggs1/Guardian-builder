@@ -20,6 +20,13 @@ function makeCatalog(){
  const perks=['Demolitionist','Pugilist','Strategist','Thresh','Rewind Rounds','Heal Clip','Incandescent','Voltshot','Hatchling','Bait and Switch','Keep Away','Headstone'].map(name=>({hash:next++,name,description:name+' fixture'}));
  items.push({hash:next++,name:'Fixture '+damage+' '+type+' '+n,kind:'Weapon',tier:'Legendary',type,ammo,bucketHash:I.slots[n],damage,source:'Fixture',stats:[],socketEntries:[{index:0,options:perks.slice(0,5)},{index:1,options:perks.slice(5)}]});
  }
- return {items,references,stats,sets:[],activities:[],version:'fixture',updated:'2026-12-01T00:00:00Z'};
+ const sets=[];
+ for(const [name,source]of [['Dreambane',''],['Great Hunt','Source: Last Wish raid.'],['Luminopotent','Random Perks: This item cannot be reacquired from Collections.'],['Crystocrene',''],['Kentarch 3','Source: "Garden of Salvation" Raid'],['Flain','Source: Sundered Doctrine']]){
+ const set={hash:next++,name,items:[],bonuses:[{hash:next++,name:name+' first perk',required:2,description:'Two-piece fixture effect'},{hash:next++,name:name+' second perk',required:4,description:'Four-piece fixture effect'}]};
+ for(const classType of [0,1,2])for(let n=3;n<8;n++){const p={hash:next++,name:name+' '+classType+' '+I.labels[n],kind:'Armor',classType,tier:'Legendary',type:I.labels[n],bucketHash:I.slots[n],setHash:set.hash,source,stats:[],socketEntries:[]};items.push(p);set.items.push(p.hash);}
+ sets.push(set);
+ }
+ return {items,references,stats,sets,activities:[],version:'fixture',updated:'2026-12-01T00:00:00Z'};
 }
 module.exports={makeCatalog};
+

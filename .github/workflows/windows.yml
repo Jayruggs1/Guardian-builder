@@ -25,6 +25,8 @@ jobs:
         run: npm run sync:data
         env:
           BUNGIE_API_KEY: ${{ secrets.BUNGIE_API_KEY }}
+      - name: Cache core gear and subclass icons for offline use
+        run: npm run cache:icons
       - name: Verify goal-driven directions against live manifest
         run: node scripts/verify-directions.cjs
       - name: Development application smoke test

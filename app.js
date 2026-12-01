@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),I=Intelligence,api=window.lightforge;
 let catalog={items:[],references:[],sets:[],activities:[],stats:[]},state={schema:2,builds:[],wishlist:[],inventory:[],protection:[],settings:{},characters:[]},config={},version='',view='guide',active=null,saving=Promise.resolve(),toastTimer,updateState={state:'idle'};
 const ui={guideOptions:false};
-const pages=[['guide','Build for me'],['build','My builds'],['planner','Farm list'],['settings','Settings']];
+const pages=[['guide','Build for me'],['build','My builds'],['armor','Armor sets'],['planner','Farm list'],['settings','Settings']];
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=String(text);if(cls)n.className=cls;return n;}
 function append(parent,...children){parent.append(...children.filter(Boolean));return parent;}
 function button(text,fn,cls=''){const n=el('button',text,cls);n.type='button';n.onclick=async()=>{if(n.disabled)return;n.disabled=true;try{return await run(fn);}finally{n.disabled=false;}};return n;}
@@ -16,7 +16,7 @@ function field(text,input){input.setAttribute('aria-label',text);return append(e
 function input(value,onchange,{type='text',placeholder=''}={}){const n=el('input');n.type=type;n.value=value??'';n.placeholder=placeholder;n.onchange=()=>run(()=>onchange(n.type==='number'?Number(n.value):n.value));return n;}
 function select(options,value,onchange){const n=el('select');for(const o of options){const pair=Array.isArray(o)?o:[o,o];const opt=el('option',pair[1]);opt.value=pair[0];n.append(opt);}n.value=value??'';n.onchange=()=>run(()=>onchange(n.value));return n;}
 function check(label,value,onchange){const n=el('input');n.type='checkbox';n.checked=!!value;n.onchange=()=>run(()=>onchange(n.checked));return append(el('label',null,'check'),n,el('span',label));}
-function image(item,cls='item-icon'){const n=el('img');n.alt='';n.className=cls;n.loading='lazy';if(item.icon?.startsWith('/')&&!item.icon.startsWith('//'))n.src='https://www.bungie.net'+item.icon;return n;}
+function image(item,cls='item-icon'){const n=el('img');n.alt='';n.className=cls;n.loading='lazy';if(/^\/common\/destiny2_content\/icons\/[a-z0-9/_-]+\.(jpg|png)$/i.test(item.icon||'')){n.src='assets/icons/'+item.icon.split('/').pop();let remote=false;n.onerror=()=>{if(!remote){remote=true;n.src='https://www.bungie.net'+item.icon;}else n.removeAttribute('src');};}return n;}
 function chip(text,cls=''){return el('span',text,'chip '+cls);}
 function heading(title,action){return append(el('div',null,'section-head'),el('h2',title),action);}
 function source(text){return el('p',text,'source');}
@@ -27,6 +27,7 @@ function persist(){const snapshot=JSON.parse(JSON.stringify(state));saving=savin
 function modal(title,...children){$('modal-title').textContent=title;$('modal-content').replaceChildren(...children);if(!$('modal').open)$('modal').showModal();}
 $('close-modal').onclick=()=>$('modal').close();
 $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close();};
+$('modal').addEventListener('close',()=>$('modal-content').replaceChildren());
 
 function goto(next){view=pages.some(p=>p[0]===next)?next:'guide';render();}
 function renderNav(){
@@ -34,12 +35,31 @@ function renderNav(){
  for(const [id,label]of pages){const b=button(label,()=>{if(id==='build'&&view!=='build')active=null;goto(id);},view===id?'active':'ghost');if(view===id)b.setAttribute('aria-current','page');nav.append(b);}
  $('title').textContent=pages.find(p=>p[0]===view)[1];
 }
-function render(){renderNav();const c=$('content');c.replaceChildren();({guide:guidedBuild,build:buildLab,planner:farmPlanner,settings}[view])(c);}
+function render(){renderNav();const c=$('content');c.replaceChildren();({guide:guidedBuild,build:buildLab,armor:armorBrowser,planner:farmPlanner,settings}[view])(c);}
 function guidedBuild(c){
- BuildGuide.render(c,{D:Directions,catalog,state,ui,el,append,button,panel,field,select,notice,empty,heading,chip,image,source,inspect,persist,def,open:url=>api.open(url),rerender:render,
+ BuildGuide.render(c,{...armorContext(),D:Directions,catalog,state,ui,el,append,button,panel,field,select,notice,empty,heading,chip,image,source,inspect,persist,def,open:url=>api.open(url),rerender:render,
  create:async(id,options)=>{status('Creating build…');const b=await api.direction(id,options);state.builds.push(b);active=b.id;await persist();status('');goto('build');toast('Build saved.');},
- farm:async d=>{const targets=Directions.wishlistTargets(catalog,d,state.inventory);let added=0;for(const t of targets)if(!state.wishlist.some(w=>w.hash===t.hash)){state.wishlist.push({id:crypto.randomUUID(),hash:t.hash,priority:t.priority,acquired:false,notes:t.reason,roll:t.roll,tier:'',archetype:''});added++;}await persist();toast(added?added+' farming goals added.':'Targets already owned or saved.');goto('planner');}
+ farm:async (d,options)=>{const targets=Directions.wishlistTargets(catalog,d,state.inventory,options);let added=0;for(const t of targets)if(!state.wishlist.some(w=>w.hash===t.hash)){state.wishlist.push({id:crypto.randomUUID(),hash:t.hash,priority:t.priority,acquired:false,notes:t.reason,roll:t.roll,setHash:t.setHash,farm:t.farm,tier:'',archetype:''});added++;}await persist();toast(added?added+' farming goals added.':'Targets already owned or saved.');goto('planner');}
  });
+}
+function armorContext(){
+ return {A:ArmorSets,D:Directions,catalog,state,ui,el,append,button,panel,field,select,notice,empty,heading,chip,image,inspect,persist,def,check,modal,open:url=>api.open(url),browseSets:()=>{state.settings.armorFilters={...state.settings.armorFilters,classType:state.settings.guide?.classType??2,goal:state.settings.guide?.goal||'balanced'};persist();goto('armor');},
+ useSet:async(hash,classType,count)=>{
+ if(view==='build'&&activeBuild()){Object.assign(activeBuild(),ArmorSets.apply(catalog,activeBuild(),hash,count,state.inventory));await persist();if($('modal').open)$('modal').close();render();toast('Armor set applied.');return;}
+ const goal=state.settings.armorFilters?.goal||state.settings.guide?.goal||'balanced';state.settings.guide={...state.settings.guide,classType,goal:Directions.supportedGoals(classType).some(g=>g.id===goal)?goal:'balanced',element:'',directionId:null,armorSetHash:hash,armorPieces:count};if($('modal').open)$('modal').close();await persist();goto('guide');
+ },
+ farmSet:async(hash,classType,count,exotic)=>{
+ const p=ArmorSets.plan(catalog,hash,classType,count,exotic,state.inventory);let added=0;
+ for(const t of ArmorSets.targets(catalog,p,state.inventory))if(!state.wishlist.some(w=>w.hash===t.hash)){state.wishlist.push({id:crypto.randomUUID(),hash:t.hash,priority:t.priority,acquired:false,roll:[],notes:t.reason,setHash:t.setHash,farm:t.farm});added++;}
+ await persist();if($('modal').open)$('modal').close();goto('planner');toast(added?added+' armor pieces added.':'Armor targets already recorded or owned.');
+ }};
+}
+function armorBrowser(c){ArmorView.render(c,armorContext());}
+function savedArmor(c,b){
+ const matches=ArmorSets.active(catalog,b),box=panel('Armor set bonuses');
+ if(!matches.length)box.append(el('p','No armor set bonus is active in this loadout. Choose matching pieces to activate one.','muted'));
+ for(const m of matches){box.append(el('h3',m.set.name+' · '+m.count+' equipped'));if(!m.bonuses.length)box.append(el('p','Add a second matching piece for the first bonus.','muted'));for(const bonus of m.bonuses)box.append(el('p',bonus.required+' pieces · '+bonus.name+': '+bonus.description));box.append(button('Where to farm',()=>ArmorView.detail(ArmorSets.list(catalog,b.classType,state.inventory).find(s=>s.hash===m.set.hash),armorContext(),{classType:b.classType,exotic:b.equipment.map(e=>def(e.hash)).find(i=>i?.kind==='Armor'&&i.tier==='Exotic')})));}
+ box.append(button('Choose an armor set',()=>{const ctx={...armorContext(),fixedClass:b.classType},wrap=el('div');ArmorView.render(wrap,ctx);modal('Choose armor for '+b.name,wrap);},'ghost'));c.append(box);
 }
 function itemCard(item,fn=()=>inspect(item)){
  return append(button('',fn,'card '+String(item.tier||'').toLowerCase()),image(item),append(el('span'),el('strong',item.name),el('small',item.type||item.tier||'')));
@@ -56,12 +76,14 @@ function buildLab(c){
  }
  c.append(append(el('div',null,'toolbar'),button('All saved builds',()=>{active=null;render();},'ghost'),button('Change goal',()=>{state.settings.guide={...state.settings.guide,classType:b.classType,goal:b.guide?.goal||(/Grenade/.test(b.objective)?'grenade':/Melee/.test(b.objective)?'melee':'heal'),element:'',directionId:null};persist();goto('guide');},'ghost')));
  const top=panel(null,el('h2',b.name),el('p',b.guide?b.guide.element+' · '+b.guide.exotic:([def(b.subclassHash)?.name,b.objective].filter(Boolean).join(' · ')),'gold-text'));
+ top.dataset.element=b.guide?.element?.toLowerCase()||'';top.classList.add('build-overview');
  if(b.guide?.steps?.length){top.append(el('h3','Play loop'));const steps=el('ol');for(const s of b.guide.steps)steps.append(el('li',s));top.append(steps);}
  const abilities=Object.values(b.abilities||{}).map(def).filter(Boolean),nonFragments=abilities.filter(i=>!Intelligence.isFragment(i)),fragments=abilities.filter(i=>Intelligence.isFragment(i));
- if(nonFragments.length)top.append(el('h3','Abilities'),el('p',nonFragments.map(i=>i.name).join(' · ')));
- if(fragments.length)top.append(el('h3','Fragments'),el('p',fragments.map(i=>i.name).join(' · ')));
- top.append(el('h3','Stats'),el('p',(b.priorities||[]).join(' → ')));c.append(top);
+ if(nonFragments.length)top.append(el('h3','Subclass & abilities'),Learning.abilityTiles(nonFragments,armorContext()));
+ if(fragments.length)top.append(el('h3','Fragments'),Learning.abilityTiles(fragments,armorContext(),true));
+ top.append(el('h3','Stats to prioritize'),Learning.statNotes(b.priorities||[],armorContext()));c.append(top,Learning.checklist(b,armorContext()));savedArmor(c,b);
  const gear=el('div',null,'equipment-grid');for(const slot of I.slots){const e=b.equipment.find(e=>I.slot(def(e.hash)||{})===slot),item=e&&def(e.hash);gear.append(item?itemCard(item):el('div','Missing '+I.labels[I.slots.indexOf(slot)],'empty'));}c.append(heading('Equipment'),gear);
+ c.append(button('Farm missing loadout pieces',async()=>{for(const e of b.equipment){const item=def(e.hash);if(!item||state.inventory.some(i=>i.hash===e.hash)||state.wishlist.some(w=>w.hash===e.hash))continue;const set=catalog.sets.find(s=>s.hash===item.setHash);state.wishlist.push({id:crypto.randomUUID(),hash:e.hash,priority:item.tier==='Exotic'?1:2,acquired:false,notes:'For '+b.name,roll:e.perks||[],setHash:item.setHash,farm:ArmorSets.itemFarm(catalog,item)});}await persist();goto('planner');},'primary'));
  const issues=I.validate(b,catalog);if(issues.length)c.append(notice(issues.join(' '),'warning'));
  const edit=el('details');edit.append(el('summary','Edit loadout'),manualEditor(b));c.append(edit);
  const actions=el('details');actions.append(el('summary','More actions'),append(el('div',null,'toolbar'),button('Duplicate',()=>duplicateBuild(b)),button('Export build',()=>api.export({kind:'build',data:{format:'lightforge-build',schema:2,build:b}})),button('Delete build',()=>confirmDelete(b),'danger')));c.append(actions);
@@ -89,7 +111,7 @@ function manualEditor(b){
 }
 function inspect(item){
  const body=el('div');body.append(append(el('div',null,'direction-title'),image(item,'detail-icon'),append(el('div'),el('h2',item.name),el('p',[item.tier,item.type,item.damage].filter(Boolean).join(' · '),'muted'))),el('p',item.description||''));
- if(item.kind){body.append(el('h3','Where to get it'),el('p',item.source||'Source not listed.'),button(state.wishlist.some(w=>w.hash===item.hash)?'Edit farm target':'Add to farm list',()=>editWish(item),'primary'));}
+ if(item.kind){const route=ArmorSets.itemFarm(catalog,item);body.append(el('h3','Where to get it'),route?ArmorView.farmDetails(route,armorContext()):el('p',item.source||'Source not listed.'),button(state.wishlist.some(w=>w.hash===item.hash)?'Edit farm target':'Add to farm list',()=>editWish(item),'primary'));}
  const data=el('details');data.append(el('summary','Gear details'),el('small','Definition #'+item.hash+' · '+(catalog.version||'')));
  for(const socket of I.entries(item)){const s=el('details');s.append(el('summary','Socket '+(socket.index+1)));for(const p of socket.options)s.append(el('p',p.name+(p.description?': '+p.description:'')));data.append(s);}
  if(item.stats?.length)for(const s of item.stats)data.append(append(el('div',null,'stat'),el('span',s.name),el('strong',s.value)));
@@ -98,14 +120,14 @@ function inspect(item){
 }
 function roadmap(){
  const groups=new Map();
- for(const w of state.wishlist.filter(w=>state.settings.showAcquiredFarms||!w.acquired)){const item=def(w.hash),key=item?.source||'Source not listed';if(!groups.has(key))groups.set(key,{source:key,items:[],priority:3});const group=groups.get(key);group.items.push({...w,item});group.priority=Math.min(group.priority,w.priority||2);}
+ for(const w of state.wishlist.filter(w=>state.settings.showAcquiredFarms||!w.acquired)){const item=def(w.hash),set=catalog.sets.find(s=>s.hash===item?.setHash),farm=ArmorSets.itemFarm(catalog,item)||w.farm,key=farm?.activity||item?.source||'Source not listed';if(!groups.has(key))groups.set(key,{source:key,farm,items:[],priority:3});const group=groups.get(key);group.items.push({...w,item});group.priority=Math.min(group.priority,w.priority||2);}
  return [...groups.values()].sort((a,b)=>a.priority-b.priority||a.source.localeCompare(b.source));
 }
 function farmPlanner(c){
  c.append(check('Show acquired',state.settings.showAcquiredFarms,v=>{state.settings.showAcquiredFarms=v;persist();render();}));
  const groups=roadmap();if(!groups.length){c.append(empty('No active farm targets. Choose “Farm missing gear” on a recommended build.'));return;}
  for(const group of groups){
- const box=panel(group.source);
+ const box=panel(group.source);if(group.farm)box.append(ArmorView.farmDetails(group.farm,armorContext()));
  for(const target of group.items){const original=state.wishlist.find(w=>w.id===target.id),item=target.item,row=el('div',null,'farm-row'),info=el('div');
  info.append(button(item?.name||'Missing definition '+target.hash,()=>item&&inspect(item),'text-button'));
  const roll=(target.roll||[]).map(p=>I.entries(item||{}).find(s=>s.index===p.socket)?.options.find(o=>o.hash===p.hash)?.name).filter(Boolean);
@@ -159,8 +181,8 @@ window.LightforgeSmoke=async()=>{
  goto('guide');const farm=[...$('content').querySelectorAll('button')].find(b=>b.textContent==='Farm missing gear');if(!farm)throw Error('Missing farm control');await farm.onclick();if(!state.wishlist.length)throw Error('Guided farming failed');
  const item=catalog.items.find(i=>i.kind==='Weapon');if(item){inspect(item);if(!$('modal').open)throw Error('Item details failed');$('modal').close();}
  for(const [id]of pages){goto(id);if(!$('content').children.length)throw Error('Blank page '+id);}
- if(document.querySelectorAll('nav button').length!==4)throw Error('Unexpected navigation clutter');
- goto('guide');return {guidedBuild:true,guidedFarming:true,equipment:catalog.items.length,views:4,persistence:true,itemDetails:true};
+ if(document.querySelectorAll('nav button').length!==5)throw Error('Unexpected navigation count');
+ goto('guide');return {guidedBuild:true,guidedFarming:true,equipment:catalog.items.length,views:5,armorSets:catalog.sets.length,persistence:true,itemDetails:true};
 };
 run(async()=>{
  const data=await api.bootstrap();catalog={...catalog,...(data.catalog||{})};catalog.references||=[];catalog.sets||=[];catalog.stats||=[];
@@ -175,3 +197,4 @@ run(async()=>{
  }catch(e){toast('Could not import the older workspace: '+e.message,true);}
  render();window.__lightforgeReady=true;
 });
+

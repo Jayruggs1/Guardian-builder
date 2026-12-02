@@ -9,8 +9,9 @@ function index(catalog){
 }
 function render(container,ctx){
  const tab=ctx.ui.equipmentTab||'armor',tabs=ctx.el('div',null,'equipment-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Equipment sections');
- for(const [id,label]of [['armor','Armor sets'],['exotics','Exotic armor'],['weapons','Weapons']]){const b=ctx.button(label,()=>{ctx.ui.equipmentTab=id;ctx.render();},tab===id?'selected':'ghost');b.setAttribute('role','tab');b.setAttribute('aria-selected',String(tab===id));b.setAttribute('aria-controls','equipment-results');tabs.append(b);}container.append(tabs);
+ for(const [id,label]of [['armor','Armor sets'],['exotics','Exotic armor'],['weapons','Weapons'],['artifacts','Artifacts']]){const b=ctx.button(label,()=>{ctx.ui.equipmentTab=id;ctx.render();},tab===id?'selected':'ghost');b.setAttribute('role','tab');b.setAttribute('aria-selected',String(tab===id));b.setAttribute('aria-controls','equipment-results');tabs.append(b);}container.append(tabs);
  const body=ctx.el('div');body.id='equipment-results';body.setAttribute('role','tabpanel');container.append(body);
+ if(tab==='artifacts'){root.ArtifactView.browser(body,ctx);return;}
  if(tab==='armor'){root.ArmorView.render(body,ctx);return;}
  const settings={classType:root.Guardian.current(ctx.state).classType,query:'',type:'',damage:'',tier:'',owned:false,...(ctx.state.settings.equipmentFilters?.[tab]||{})},cache=index(ctx.catalog),owned=new Set(ctx.state.inventory.map(i=>i.hash)),filters=ctx.el('div',null,'equipment-filters'),results=ctx.el('div');let count=24;
  const change=(key,value)=>{settings[key]=value;ctx.state.settings.equipmentFilters||={};ctx.state.settings.equipmentFilters[tab]={...settings};ctx.persist();count=24;redraw();};
@@ -31,7 +32,7 @@ function render(container,ctx){
  card.append(ctx.append(ctx.el('div',null,'direction-title'),ctx.image(item,'detail-icon'),ctx.append(ctx.el('div'),ctx.el('h3',item.name),ctx.el('small',[item.type,item.damage,item.tier].filter(Boolean).join(' · ')))));
  if(tab==='exotics')card.append(ctx.el('p',ctx.D.intrinsic(item)||item.description||'Inspect the current Exotic effect.','gear-description'));
  else if(item.description)card.append(ctx.el('p',item.description,'gear-description'));
- card.append(ctx.el('small',owned.has(item.hash)?'Recorded in your inventory':ctx.state.inventory.length?'Not in recorded inventory':'Ownership not checked'),ctx.append(ctx.el('div',null,'row'),ctx.button('Inspect & source',()=>ctx.inspect(item)),ctx.button('Track item',()=>ctx.track(item),'ghost')));grid.append(card);
+ card.append(ctx.el('small',owned.has(item.hash)?'Recorded in your inventory':ctx.state.inventory.length?'Not in recorded inventory':'Ownership not checked'),ctx.append(ctx.el('div',null,'row'),item.tier==='Exotic'?ctx.button('Build around this',()=>ctx.buildAround(item),'primary'):null,ctx.button('Inspect & source',()=>ctx.inspect(item)),ctx.button('Track item',()=>ctx.track(item),'ghost')));grid.append(card);
  }
  results.append(grid);if(rows.length>count)results.append(ctx.button('Show more equipment',()=>{count+=24;redraw();}));
  }

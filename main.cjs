@@ -23,6 +23,7 @@ app.whenReady().then(async()=>{
  handle('catalog:sync',()=>{if(!activeSync)activeSync=task({task:'sync',options:{directory:directory(),apiKey:configuration.apiKey||process.env.BUNGIE_API_KEY||''}}).then(c=>{catalog=c;return c;}).finally(()=>{activeSync=null;});return activeSync;});
  handle('state:save',s=>store.save(s));
  handle('config:save',configSave);
+ handle('build:forge',request=>task({task:'forge',catalog,request,inventory:store.read().inventory}));
  handle('build:generate',(build,options)=>task({task:'generate',catalog,build,options}));
  handle('build:direction',(recipeId,options)=>task({task:'direction',catalog,recipeId,options,inventory:store.read().inventory}));
  handle('json:export',exportJSON);handle('json:import',importJSON);

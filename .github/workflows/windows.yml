@@ -25,6 +25,8 @@ jobs:
         run: npm run sync:data
         env:
           BUNGIE_API_KEY: ${{ secrets.BUNGIE_API_KEY }}
+      - name: Verify build proposals for every Exotic and class
+        run: node scripts/verify-exotics.cjs
       - name: Cache core gear and subclass icons for offline use
         run: npm run cache:icons
       - name: Verify goal-driven directions against live manifest
@@ -79,6 +81,7 @@ jobs:
             smoke.png
             package-lock.json
             direction-audit.json
+            exotic-audit.json
       - name: Publish tested preview
         shell: pwsh
         env:
@@ -93,3 +96,4 @@ jobs:
           }
           gh release upload $tag dist/*.exe dist/latest.yml dist/*.blockmap dist/SHA256SUMS.txt --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Release asset upload failed' }
+

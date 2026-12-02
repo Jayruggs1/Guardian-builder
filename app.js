@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),I=Intelligence,api=window.lightforge;
 let catalog={items:[],references:[],sets:[],activities:[],stats:[]},state={schema:2,builds:[],wishlist:[],inventory:[],protection:[],settings:{},characters:[]},config={},version='',view='dashboard',active=null,saving=Promise.resolve(),toastTimer,updateState={state:'idle'};
 const ui={guideOptions:false};
-const pages=[['dashboard','Dashboard'],['guide','Build Guide'],['build','My Builds'],['armor','Equipment'],['planner','Farm Plan'],['settings','Settings']];
+const pages=[['dashboard','Dashboard'],['guide','Build Guide'],['create','Create a Build'],['build','My Builds'],['armor','Equipment'],['planner','Farm Plan'],['settings','Settings']];
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=String(text);if(cls)n.className=cls;return n;}
 function append(parent,...children){parent.append(...children.filter(Boolean));return parent;}
 function button(text,fn,cls=''){const n=el('button',text,cls);n.type='button';n.onclick=async()=>{if(n.disabled)return;n.disabled=true;try{return await run(fn);}finally{n.disabled=false;}};return n;}
@@ -51,7 +51,7 @@ async function finishSetup(draft){if(draft.experience==='new'&&!draft.element){c
 async function skipSetup(){Guardian.ensure(state).onboardingDone=true;ui.setupDraft=null;ui.setupStep=0;await persist();goto('dashboard');}
 function manageGuardians(){GuardianView.manager(identityContext());}
 async function commitActiveBuild(b){Guardian.activate(state,b,catalog);Guardian.select(state,Guardian.current(state).id);await persist();if($('modal').open)$('modal').close();render();toast('Active build updated for '+Guardian.current(state).name+'.');}
-async function activateSavedBuild(b){if(!b)return;if(Guardian.current(state).classType!==b.classType){GuardianView.activateChoice(b,identityContext());return;}await commitActiveBuild(b);}
+async function activateSavedBuild(b){if(!b)return;const assessment=Forge.review(catalog,b);if(assessment.errors.length){active=b.id;ui.buildSection='viability';if($('modal').open)$('modal').close();goto('build');toast('Resolve the viability issues before activating this build.',true);return;}if(Guardian.current(state).classType!==b.classType){GuardianView.activateChoice(b,identityContext());return;}await commitActiveBuild(b);}
 function nextGuardianAction(next){
  if(next.kind==='build'){goto('guide');document.querySelector('.guide-focus select')?.focus();document.querySelector('.guide-controls')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});return;}
  if(next.kind==='farm'){ui.focusFarmHash=next.targetHash;goto('planner');return;}
@@ -63,9 +63,10 @@ function render(){
  GuardianView.header($('guardian-switch'),identityContext());$('character-badge').textContent='';$('footer-version').textContent='Lightforge '+version;
  const c=$('content');c.replaceChildren();
  if(!identity.onboardingDone){$('title').textContent='Welcome to Lightforge';GuardianView.onboarding(c,identityContext());return;}
- ({dashboard:dashboard,guide:guidedBuild,build:buildLab,armor:armorBrowser,planner:farmPlanner,settings}[view])(c);
+ ({dashboard:dashboard,guide:guidedBuild,build:buildLab,create:forgeScreen,armor:armorBrowser,planner:farmPlanner,settings}[view])(c);
 }
 function guidedBuild(c){
+ c.append(button('Create your own build',()=>goto('create'),'ghost'));
  c.append(el('p','Choose a direction to explore. Save a build, then activate it when you are ready.','preview-note'));
  BuildGuide.render(c,{...armorContext(),D:Directions,catalog,state,ui,el,append,button,panel,field,select,notice,empty,heading,chip,image,source,inspect,persist,def,open:url=>api.open(url),rerender:render,
  explainDirection:(direction,options)=>{const body=el('div');WalkthroughView.render(body,BuildInsights.preview(catalog,direction,options,state.inventory),walkthroughContext());modal('Build walkthrough',body);},
@@ -73,10 +74,32 @@ function guidedBuild(c){
  farm:async (d,options)=>{const targets=Directions.wishlistTargets(catalog,d,state.inventory,options);let added=0;for(const t of targets)if(!state.wishlist.some(w=>w.hash===t.hash)){state.wishlist.push({id:crypto.randomUUID(),hash:t.hash,priority:t.priority,acquired:false,notes:t.reason,roll:t.roll,setHash:t.setHash,farm:t.farm,tier:'',archetype:''});added++;}await persist();toast(added?added+' farming goals added.':'Targets already owned or saved.');goto('planner');}
  });
 }
+function initForge(classType=Guardian.current(state).classType){
+ const b=I.newBuild();b.name='New build';b.classType=classType;b.objective='Balanced';b.priorities=['Health','Weapons','Class'];b.workshop={version:1,source:'blank',anchorHashes:[],goal:'balanced',context:'solo'};
+ ui.forgeDraft=b;ui.forgeOptions={classType,anchorHashes:[],goal:'balanced',context:'solo',farmAccess:'easy'};ui.forgeEditingId=null;ui.forgeDirty=false;
+}
+function openForgeItem(item,recommendationId){
+ const begin=async()=>{initForge(item.kind==='Armor'?item.classType:Guardian.current(state).classType);const b=ui.forgeDraft;b.name=item.name+' build';b.equipment=[{hash:item.hash,perks:[],locked:true,reason:'Chosen Exotic'}];ui.forgeOptions.anchorHashes=[item.hash];const recs=Forge.recommendations(catalog,item,{classType:b.classType,context:'solo'}),rec=recs.find(r=>r.id===recommendationId)||recs[0];ui.forgeOptions.recommendationId=rec?.id;ui.forgeOptions.goal=rec?.goal||'balanced';if($('modal').open)$('modal').close();goto('create');await generateForge();};
+ if(ui.forgeDirty){modal('Start a new build?',el('p','Your current Create a Build draft has unsaved changes. Save it first or start a new draft around '+item.name+'.'),button('Keep current draft',()=>{$('modal').close();goto('create');},'ghost'),button('Start new draft',begin,'primary'));return;}return begin();
+}
+function editInForge(b){ui.forgeDraft=structuredClone(b);ui.forgeEditingId=b.id;ui.forgeDirty=false;ui.forgeOptions={classType:b.classType,anchorHashes:b.equipment.filter(e=>Forge.functional(def(e.hash))).map(e=>e.hash),goal:b.workshop?.goal||b.guide?.goal||'balanced',context:b.workshop?.context||(b.activity==='Crucible'?'pvp':b.activity==='General PvE'?'team':'solo'),recommendationId:'starter',farmAccess:'easy'};goto('create');}
+async function generateForge(kind='propose'){
+ if(ui.forgeBusy)return;ui.forgeBusy=true;render();try{const b=ui.forgeDraft,options={...ui.forgeOptions,classType:b.classType,name:b.name};ui.forgeDraft=await api.forge(kind==='fill'?{kind:'fill',build:b}:{kind:'propose',options});ui.forgeOptions.anchorHashes=ui.forgeDraft.equipment.filter(e=>Forge.functional(def(e.hash))).map(e=>e.hash).sort((a,b)=>Number(b===options.anchorHashes[0])-Number(a===options.anchorHashes[0]));ui.forgeDirty=true;}finally{ui.forgeBusy=false;render();}
+}
+function forgeContext(){
+ const b=ui.forgeDraft,changed=()=>{ui.forgeDirty=true;b.updated=new Date().toISOString();b.workshop||={version:1,source:'blank'};b.workshop.goal=ui.forgeOptions.goal;b.workshop.context=ui.forgeOptions.context;};
+ return {...armorContext(),L:Learning,input,render,changed,generate:()=>generateForge(),fill:()=>generateForge('fill'),
+ addAnchor:item=>{const removed=b.equipment.filter(e=>I.slot(def(e.hash)||{})===I.slot(item)||def(e.hash)?.kind===item.kind&&def(e.hash)?.tier==='Exotic').map(e=>e.hash);b.equipment=b.equipment.filter(e=>!removed.includes(e.hash)&&I.slot(def(e.hash)||{})!==I.slot(item));b.mods=b.mods.filter(m=>!removed.includes(m.itemHash));b.equipment.push({hash:item.hash,perks:[],locked:true,reason:'Chosen Exotic'});ui.forgeOptions.anchorHashes=ui.forgeOptions.anchorHashes.filter(h=>!removed.includes(h));ui.forgeOptions.anchorHashes.push(item.hash);ui.forgeOptions.recommendationId='starter';if(b.name==='New build')b.name=item.name+' build';changed();$('modal').close();render();},
+ replace:(slot,item)=>{const removed=b.equipment.filter(e=>I.slot(def(e.hash)||{})===slot).map(e=>e.hash);b.equipment=b.equipment.filter(e=>!removed.includes(e.hash));b.mods=b.mods.filter(m=>!removed.includes(m.itemHash));b.equipment.push({hash:item.hash,perks:I.roll(item,b.objective).map(p=>({socket:p.socket,hash:p.hash})),locked:true,reason:'Selected by you'});ui.forgeOptions.anchorHashes=b.equipment.filter(e=>Forge.functional(def(e.hash))).map(e=>e.hash);changed();$('modal').close();render();},
+ remove:entry=>{b.equipment=b.equipment.filter(e=>e!==entry);b.mods=b.mods.filter(m=>m.itemHash!==entry.hash);ui.forgeOptions.anchorHashes=ui.forgeOptions.anchorHashes.filter(h=>h!==entry.hash);changed();render();},
+ save:async()=>{const copy=structuredClone(b);copy.updated=new Date().toISOString();const existing=ui.forgeEditingId&&state.builds.findIndex(x=>x.id===ui.forgeEditingId);if(typeof existing==='number'&&existing>=0){copy.id=ui.forgeEditingId;state.builds[existing]=copy;}else{copy.id=crypto.randomUUID();state.builds.push(copy);}await persist();ui.forgeDraft=structuredClone(copy);ui.forgeEditingId=copy.id;ui.forgeDirty=false;active=copy.id;ui.buildSection='viability';goto('build');toast('Build saved. Review its viability before activating.');}
+ };
+}
+function forgeScreen(c){if(!ui.forgeDraft)initForge();c.append(button('New blank build',()=>{const begin=()=>{initForge();if($('modal').open)$('modal').close();render();};if(ui.forgeDirty)modal('Start a blank build?',el('p','The current unsaved draft will be replaced.'),button('Start blank build',begin,'primary'));else begin();},'ghost'));ForgeView.render(c,forgeContext());}
 function walkthroughContext(){return {...armorContext(),L:Learning,setSource:(hash,classType)=>{const set=ArmorSets.list(catalog,classType,state.inventory).find(s=>s.hash===hash);if(set)ArmorView.detail(set,armorContext(),{classType});}};}
-function dashboard(c){DashboardView.render(c,{...armorContext(),findBuild:()=>goto('guide'),equipment:()=>goto('armor'),saved:()=>{active=null;goto('build');},next:nextGuardianAction,openBuild:b=>{active=b.id;ui.buildSection='loadout';goto('build');},openWalkthrough:b=>{active=b.id;ui.buildSection='walkthrough';goto('build');}});}
+function dashboard(c){DashboardView.render(c,{...armorContext(),findBuild:()=>goto('guide'),createBuild:()=>goto('create'),equipment:()=>goto('armor'),saved:()=>{active=null;goto('build');},next:nextGuardianAction,openBuild:b=>{active=b.id;ui.buildSection='loadout';goto('build');},openWalkthrough:b=>{active=b.id;ui.buildSection='walkthrough';goto('build');}});}
 function armorContext(){
- return {A:ArmorSets,D:Directions,I,catalog,state,ui,el,append,button,panel,field,select,notice,empty,heading,chip,image,inspect,persist,def,check,modal,render,track:editWish,open:url=>api.open(url),browseSets:()=>{ui.equipmentTab='armor';state.settings.armorFilters={...state.settings.armorFilters,classType:state.settings.guide?.classType??2,goal:state.settings.guide?.goal||'balanced'};persist();goto('armor');},
+ return {A:ArmorSets,D:Directions,I,catalog,state,ui,el,append,button,panel,field,select,notice,empty,heading,chip,image,inspect,persist,def,check,modal,render,buildAround:openForgeItem,useArtifact:(hash,source)=>{const begin=async()=>{if(source&&state.builds.some(b=>b.id===source.id)){editInForge(source);ui.forgeDraft=Artifacts.assign(catalog,ui.forgeDraft,{artifactHash:hash});ui.forgeOptions.artifactHash=hash;ui.forgeDirty=true;render();}else{initForge(source?.classType??Guardian.current(state).classType);if(source){ui.forgeDraft=structuredClone(source);ui.forgeOptions.anchorHashes=source.equipment.filter(e=>Forge.functional(def(e.hash))).map(e=>e.hash);ui.forgeOptions.recommendationId=source.guide?.id?'profile:'+source.guide.id:'starter';ui.forgeOptions.goal=source.guide?.goal||'balanced';}ui.forgeOptions.artifactHash=hash;goto('create');await generateForge();}if($('modal').open)$('modal').close();};if(ui.forgeDirty)modal('Use this artifact?',el('p','Apply this artifact to the current draft, or start from the selected build?'),button('Use in current draft',()=>{ui.forgeDraft=Artifacts.assign(catalog,ui.forgeDraft,{artifactHash:hash});ui.forgeOptions.artifactHash=hash;$('modal').close();goto('create');},'primary'),button('Start from selected build',begin,'ghost'));else return begin();},track:editWish,open:url=>api.open(url),browseSets:()=>{ui.equipmentTab='armor';state.settings.armorFilters={...state.settings.armorFilters,classType:state.settings.guide?.classType??2,goal:state.settings.guide?.goal||'balanced'};persist();goto('armor');},
  useSet:async(hash,classType,count)=>{
  if(view==='build'&&activeBuild()){Object.assign(activeBuild(),ArmorSets.apply(catalog,activeBuild(),hash,count,state.inventory));await persist();if($('modal').open)$('modal').close();render();toast('Armor set applied.');return;}
  const goal=state.settings.armorFilters?.goal||state.settings.guide?.goal||'balanced';state.settings.guide={...state.settings.guide,classType,goal:Directions.supportedGoals(classType).some(g=>g.id===goal)?goal:'balanced',element:'',directionId:null,armorSetHash:hash,armorPieces:count};if($('modal').open)$('modal').close();await persist();goto('guide');
@@ -103,13 +126,14 @@ function buildCard(b){
 function buildLab(c){
  let b=activeBuild();
  if(!b){
- const actions=append(el('div',null,'toolbar'),button('Find a build',()=>goto('guide'),'primary'),button('Import build',importBuild,'ghost'));
+ const actions=append(el('div',null,'toolbar'),button('Find a build',()=>goto('guide'),'primary'),button('Create a Build',()=>goto('create'),'primary'),button('Import build',importBuild,'ghost'));
  c.append(actions);if(!state.builds.length){c.append(empty('No saved builds yet. Choose a goal to create one.'));return;}
  const grid=el('div',null,'saved-grid');for(const saved of state.builds)grid.append(buildCard(saved));c.append(grid);return;
  }
  c.append(append(el('div',null,'toolbar'),button('All saved builds',()=>{active=null;render();},'ghost'),button('Change goal',()=>{state.settings.guide={...state.settings.guide,classType:b.classType,goal:b.guide?.goal||(/Grenade/.test(b.objective)?'grenade':/Melee/.test(b.objective)?'melee':'heal'),element:'',directionId:null};persist();goto('guide');},'ghost'),button(Guardian.activeBuild(state)?.id===b.id?'Active for '+Guardian.current(state).name:'Set as active build',()=>activateSavedBuild(b),'primary')));
  const tabs=el('div',null,'build-section-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Build sections');
- for(const [id,label]of [['loadout','Loadout'],['walkthrough','Walkthrough']]){const tab=button(label,()=>{ui.buildSection=id;render();},(ui.buildSection||'loadout')===id?'selected':'ghost');tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String((ui.buildSection||'loadout')===id));tabs.append(tab);}c.append(tabs);
+ for(const [id,label]of [['loadout','Loadout'],['walkthrough','Walkthrough'],['viability','Viability']]){const tab=button(label,()=>{ui.buildSection=id;render();},(ui.buildSection||'loadout')===id?'selected':'ghost');tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String((ui.buildSection||'loadout')===id));tabs.append(tab);}c.append(tabs);
+ if(ui.buildSection==='viability'){ForgeView.review(c,b,armorContext());ArtifactView.render(c,b,armorContext(),{mode:'summary'});c.append(button('Edit in Create a Build',()=>editInForge(b),'primary'));return;}
  if(ui.buildSection==='walkthrough'){WalkthroughView.render(c,BuildInsights.explain(catalog,b,state.inventory),walkthroughContext());c.append(Learning.checklist(b,armorContext()));return;}
  const top=panel(null,el('h2',b.name),el('p',b.guide?b.guide.element+' · '+b.guide.exotic:([def(b.subclassHash)?.name,b.objective].filter(Boolean).join(' · ')),'gold-text'));
  top.dataset.element=b.guide?.element?.toLowerCase()||'';top.classList.add('build-overview');
@@ -117,10 +141,11 @@ function buildLab(c){
  const abilities=Object.values(b.abilities||{}).map(def).filter(Boolean),nonFragments=abilities.filter(i=>!Intelligence.isFragment(i)),fragments=abilities.filter(i=>Intelligence.isFragment(i));
  if(nonFragments.length)top.append(el('h3','Subclass & abilities'),Learning.abilityTiles(nonFragments,armorContext()));
  if(fragments.length)top.append(el('h3','Fragments'),Learning.abilityTiles(fragments,armorContext(),true));
- top.append(el('h3','Stats to prioritize'),Learning.statNotes(b.priorities||[],armorContext()));c.append(top,Learning.checklist(b,armorContext()));savedArmor(c,b);
+ top.append(el('h3','Stats to prioritize'),Learning.statNotes(b.priorities||[],armorContext()));c.append(top,Learning.checklist(b,armorContext()));savedArmor(c,b);ArtifactView.render(c,b,armorContext(),{mode:'summary'});
  const gear=el('div',null,'equipment-grid');for(const slot of I.slots){const e=b.equipment.find(e=>I.slot(def(e.hash)||{})===slot),item=e&&def(e.hash);gear.append(item?itemCard(item):el('div','Missing '+I.labels[I.slots.indexOf(slot)],'empty'));}c.append(heading('Equipment'),gear);
  c.append(button('Farm missing loadout pieces',async()=>{for(const e of b.equipment){const item=def(e.hash);if(!item||state.inventory.some(i=>i.hash===e.hash)||state.wishlist.some(w=>w.hash===e.hash))continue;const set=catalog.sets.find(s=>s.hash===item.setHash);state.wishlist.push({id:crypto.randomUUID(),hash:e.hash,priority:item.tier==='Exotic'?1:2,acquired:false,notes:'For '+b.name,roll:e.perks||[],setHash:item.setHash,farm:ArmorSets.itemFarm(catalog,item)});}await persist();goto('planner');},'primary'));
  const issues=I.validate(b,catalog);if(issues.length)c.append(notice(issues.join(' '),'warning'));
+ c.append(button('Edit in Create a Build',()=>editInForge(b),'ghost'));
  const edit=el('details');edit.append(el('summary','Edit loadout'),manualEditor(b));c.append(edit);
  const actions=el('details');actions.append(el('summary','More actions'),append(el('div',null,'toolbar'),button('Duplicate',()=>duplicateBuild(b)),button('Export build',()=>api.export({kind:'build',data:{format:'lightforge-build',schema:2,build:b}})),button('Delete build',()=>confirmDelete(b),'danger')));c.append(actions);
 }
@@ -147,6 +172,7 @@ function manualEditor(b){
 }
 function inspect(item){
  const body=el('div');body.append(append(el('div',null,'direction-title'),image(item,'detail-icon'),append(el('div'),el('h2',item.name),el('p',[item.tier,item.type,item.damage].filter(Boolean).join(' · '),'muted'))),el('p',item.description||''));
+ if(Forge.functional(item)){const recommendations=Forge.recommendations(catalog,item,{classType:Guardian.current(state).classType}),rec=recommendations[0],section=panel('Recommended build');section.classList.add('exotic-build-entry');if(rec)section.append(el('strong',rec.title),el('p',rec.why,'muted'),chip(rec.kind==='curated'?'Curated direction':rec.kind==='pairing'?'Weapon pairing':'Starter proposal'));section.append(button('Build around this',()=>openForgeItem(item,rec?.id),'primary'));body.append(section);}
  if(item.kind){const route=ArmorSets.itemFarm(catalog,item);body.append(el('h3','Where to get it'),route?ArmorView.farmDetails(route,armorContext()):el('p',item.source||'Source not listed.'),button(state.wishlist.some(w=>w.hash===item.hash)?'Edit farm target':'Add to farm list',()=>editWish(item),'primary'));}
  const data=el('details');data.append(el('summary','Gear details'),el('small','Definition #'+item.hash+' · '+(catalog.version||'')));
  for(const socket of I.entries(item)){const s=el('details');s.append(el('summary','Socket '+(socket.index+1)));for(const p of socket.options)s.append(el('p',p.name+(p.description?': '+p.description:'')));data.append(s);}
@@ -222,11 +248,12 @@ window.LightforgeSmoke=async()=>{
  goto('guide');const farm=[...$('content').querySelectorAll('button')].find(b=>b.textContent==='Farm missing gear');if(!farm)throw Error('Missing farm control');await farm.onclick();if(!state.wishlist.length)throw Error('Guided farming failed');
  const item=catalog.items.find(i=>i.kind==='Weapon');if(item){inspect(item);if(!$('modal').open)throw Error('Item details failed');$('modal').close();}
  ui.buildSection='loadout';for(const [id]of pages){goto(id);if(!$('content').children.length)throw Error('Blank page '+id);}
- if(document.querySelectorAll('nav button').length!==5)throw Error('Unexpected navigation count');
- const saved=state.builds.find(b=>b.guide);if(!saved)throw Error('Missing saved guide');active=saved.id;ui.buildSection='walkthrough';goto('build');if(!document.querySelector('.walkthrough'))throw Error('Missing walkthrough');ui.buildSection='loadout';goto('dashboard');if(!document.querySelector('.dash-feature')||document.querySelectorAll('.dashboard-grid>section').length!==3)throw Error('Missing dashboard');await $('creator-credit').querySelector('img').decode();const artwork=new Image();artwork.src='assets/guardian-portraits.png';await artwork.decode();return {guidedBuild:true,guidedFarming:true,equipment:catalog.items.length,views:6,dashboard:true,walkthrough:true,armorSets:catalog.sets.length,persistence:true,itemDetails:true,guardianIdentity:!!Guardian.current(state),creatorLink:$('creator-credit').href};
+ if(document.querySelectorAll('nav button').length!==6)throw Error('Unexpected navigation count');
+ const anchor=Forge.families(catalog).find(i=>i.kind==='Armor'&&i.classType===2);if(anchor){const proposal=await api.forge({kind:'propose',options:{classType:2,anchorHashes:[anchor.hash]}});if(proposal.equipment.length!==8||!proposal.equipment.some(e=>e.hash===anchor.hash)||I.validate(proposal,catalog).length)throw Error('Exotic proposal failed');if(catalog.artifacts.length!==7||!proposal.artifactPlan||Artifacts.validate(catalog,proposal).errors.length)throw Error('Artifact proposal failed');}
+ const saved=state.builds.find(b=>b.guide);if(!saved)throw Error('Missing saved guide');active=saved.id;ui.buildSection='walkthrough';goto('build');if(!document.querySelector('.walkthrough'))throw Error('Missing walkthrough');ui.buildSection='loadout';goto('dashboard');if(!document.querySelector('.dash-feature')||document.querySelectorAll('.dashboard-grid>section').length!==3)throw Error('Missing dashboard');await $('creator-credit').querySelector('img').decode();const artwork=new Image();artwork.src='assets/guardian-portraits.png';await artwork.decode();return {guidedBuild:true,guidedFarming:true,equipment:catalog.items.length,views:7,createBuild:true,dashboard:true,walkthrough:true,armorSets:catalog.sets.length,persistence:true,itemDetails:true,guardianIdentity:!!Guardian.current(state),creatorLink:$('creator-credit').href};
 };
 run(async()=>{
- const data=await api.bootstrap();catalog={...catalog,...(data.catalog||{})};catalog.references||=[];catalog.sets||=[];catalog.stats||=[];
+ const data=await api.bootstrap();catalog={...catalog,...(data.catalog||{})};catalog.references||=[];catalog.artifacts||=[];catalog.sets||=[];catalog.stats||=[];
  state={...state,...data.state};state.settings||={};state.protection||=[];config=data.config||{};version=data.version;
  try{
  if(!state.settings.legacyMigrated){

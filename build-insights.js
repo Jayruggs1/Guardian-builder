@@ -7,7 +7,7 @@ function checked(catalog,build){
  const original=D.recipes.find(r=>r.id===build.guide?.id&&r.classType===build.classType);if(!original)return null;
  const recipe=D.recipeForGoal(original,original.goals.includes(build.guide?.goal)?build.guide.goal:original.goals[0],build.guide?.secondary||''),direction=D.resolve(catalog,recipe);
  const selected=Object.values(build.abilities||{}).map(h=>(catalog.references||[]).find(i=>i.hash===h)).filter(Boolean);
- const matches=direction.available&&direction.subclass.hash===build.subclassHash&&(build.equipment||[]).some(e=>e.hash===direction.armor.hash)&&recipe.required.every(name=>selected.some(i=>normalize(i.name)===normalize(name)));
+ const matches=direction.available&&direction.subclass.hash===build.subclassHash&&(build.equipment||[]).some(e=>{const item=catalog.items.find(i=>i.hash===e.hash);return item?.kind==='Armor'&&item.classType===build.classType&&D.normalize(item.name)===D.normalize(recipe.exotic)&&new RegExp(recipe.guard,'i').test(D.intrinsic(item));})&&recipe.required.every(name=>selected.some(i=>normalize(i.name)===normalize(name)));
  return {...direction,matches};
 }
 function pairings(catalog,direction,inventory=[],context='solo'){

@@ -3,7 +3,7 @@
 Choose how you want to play. Get a build, learn why its parts fit, and work toward its armor and weapons.
 
 ## Install
-[Download the Windows installer](https://github.com/Jayruggs1/Guardian-builder/releases/download/v0.8.2/Lightforge-Setup-0.8.2-x64.exe), or get the portable application from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases).
+[Download the Windows installer](https://github.com/Jayruggs1/Guardian-builder/releases/download/v0.9.0/Lightforge-Setup-0.9.0-x64.exe), or get the portable application from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases).
 The installer creates desktop and Start menu shortcuts. Node.js and Git are not needed. Existing users can update in Settings. Builds, notes, farm targets and recorded inventory are preserved.
 
 ## Start with your Guardian
@@ -20,14 +20,25 @@ The Guardian portrait stays in the upper-right corner. The large Guardian banner
 
 Open a saved build's Walkthrough tab for the core Exotic, essential and flexible abilities, active set effects, stat priorities, gameplay loop and conditional weapon pairings. Preview the same explanations with Why these choices? before creating a build. The Build Guide also shows these Exotic recommendations directly under Supporting weapons, alongside Legendary options, with icons, short reasons, activation conditions and clickable acquisition details. Curated Exotic weapon pairings require matching official effect text and respect weapon-type constraints. Legendary alternatives disclose that listed perks are possible rolls. Pairings are optional and do not replace saved gear. A modified core loadout is flagged and tailored loop claims are suppressed.
 
-## Five main pages
+## Six main pages
 - **Dashboard:** resume your active build, follow one next step and inspect gear targets. Open My builds here to manage saved loadouts.
 - **Build Guide:** choose a class, one of 31 grouped focuses and optionally a second focus. See a checked build, ability icons, stat explanations, weapon perks, play loop and compatible armor target.
-- **Equipment:** browse armor sets, Exotic armor and weapons. Search weapon names, types, elements or available perks; inspect effects and acquisition guidance; track individual items. The Armor sets tab includes all sets in the bundled manifest for your class. Search names, bonuses or activities; compare recommendations; inspect both set effects, all five class pieces and farming routes.
+- **Create a Build:** start blank or build around any Exotic armor or weapon. Edit equipment, subclass, abilities, perks, mods and artifact choices, then review compatibility before saving.
+- **Equipment:** browse armor sets, Exotic armor, weapons and artifacts. Search weapon names, types, elements or available perks; inspect effects and acquisition guidance; track individual items. The Armor sets tab includes all sets in the bundled manifest for your class. Search names, bonuses or activities; compare recommendations; inspect both set effects, all five class pieces and farming routes.
 - **Farm Plan:** track exact missing pieces, grouped by activity or vendor, with routes and instructions for armor.
 - **Settings:** guidance level, Guardian management, setup replay, updates, optional inventory connection, import/export and backups.
 
 The New Light lesson explains subclasses, Aspects, Fragments, Exotic limits, set thresholds and how to practice a build. Ability tiles open item details. Saving a build does not equip anything in Destiny.
+
+## Build around any Exotic
+Every functional Exotic armor and weapon in the bundled catalog has a Build around this action, including older versions. The exact selected item stays in the proposal. Checked curated directions are offered where available; every other Exotic gets a starter proposal based on its published effect and legal class choices. Weapon proposals support all three classes. Exotic class items require Prismatic and a review of the actual owned Spirit roll.
+
+Create a Build supports blank drafts, guided proposals and editing saved builds. Change individual slots, subclass choices, perks and mods. Fill missing slots preserves existing gear. The viability review separates equipment and socket conflicts from conditional triggers, missing information and activity concerns. It does not measure DPS or guarantee endgame performance. Saving a draft does not change the active Guardian.
+
+## Artifacts
+All seven current Artifacts 2.0 choices are available in Equipment. Read every published perk effect, compare suggestions against a saved build or the current Build Guide preview, and use a choice in Create a Build. Suggested perks explain their relationship to selected abilities, weapon types, elements and goals. Customize up to seven choices using the actual restricted socket pools; duplicate perks and invalid slots are flagged.
+
+Build Guide previews and generated builds include artifact suggestions. Saved plans retain their artifact and perk selections. Artifact effects are excluded from analysis in competitive Glory and Trials. Ownership and unlocks are not checked, and selections must be equipped in Destiny.
 
 ## Armor recommendations
 Armor suggestions use curated relationships between the actual set effects and your selected focus. They account for class, the chosen Exotic slot, relevant elements or weapon types, ownership and farming preference. Patrol and matchmade routes are prioritized by default; raids and dungeons can be included under More options.
@@ -67,11 +78,12 @@ npm run icon
 npm run sync:data
 npm run cache:icons
 node scripts/verify-directions.cjs
+node scripts/verify-exotics.cjs
 npm run smoke
 npm run dist
 ```
 
-CI checks all curated profiles and supported focuses against fresh official data, verifies armor plans for every available set and class, and tests development startup, packaged startup, silent installation, shortcuts and uninstall before publishing.
+CI audits proposals for all Exotic families and legacy variants, checks all curated profiles and supported focuses against fresh official data, verifies armor plans for every available set and class, and tests development startup, packaged startup, silent installation, shortcuts and uninstall before publishing.
 
 
 ## Creator and support

@@ -1,9 +1,11 @@
-Lightforge 0.8.2: Clearer armor bonuses and visible Exotic pairings
+Lightforge 0.9.0: Build around any Exotic, create builds and plan artifacts
 
-The Build Guide now shows the full published effect of each armor set's two- and four-piece bonuses, including its activation conditions. Labels distinguish bonuses included in your chosen target from those needing more pieces. Selecting two pieces still lets you read what four pieces add. Build-specific conditions remain visible beside the explanation.
+Every Exotic armor and weapon card now offers Build around this. Keep the exact selected Exotic and get a complete starter loadout with compatible class choices. Checked curated directions appear when available. Generic proposals explain their inputs and are labeled for review rather than presented as playtested builds.
 
-Supporting weapons now includes checked Exotic pairings alongside Legendary options. Each Exotic shows its icon, why it supports the build, and its activation condition. Click it to inspect effects and acquisition details. Pairings remain optional, follow fireteam and weapon-type conditions, and never replace saved gear.
+Create a Build is a dedicated page for blank drafts, proposals and saved-build edits. Choose equipment, subclass, abilities, aspects, fragments, perks and armor mods. Fill missing slots preserves selected gear. The viability review flags illegal equipment, incompatible required abilities, socket conflicts and conditional triggers. It provides a compatibility assessment, not a measured damage or endgame rating. Exotic class-item Spirit rolls require confirmation.
 
-The dashboard, corner avatar, walkthrough, armor recommendations, farm routes and Glass Rook Digital website credit remain. Existing builds, notes, profiles, inventory, farm targets and checklist progress are preserved.
+All seven current artifacts now have full perk descriptions, build-based suggestions and an editable seven-slot plan. Suggestions appear in Build Guide, Create a Build, Equipment and saved builds. Actual socket pools and duplicate-perk checks apply. Competitive Glory and Trials exclude artifact effects from analysis. Account unlocks are not inferred.
+
+The dashboard, corner avatar, armor-set effects, farming guidance, recommended Exotic weapons and Glass Rook Digital website credit remain. Existing builds, notes, Guardian profiles, inventory, farm targets and checklist progress are preserved. Updating does not automatically activate a new build.
 
 Update in Settings or install this version. The Windows installer creates desktop and Start menu shortcuts.

@@ -83,7 +83,7 @@ function statNotes(priorities,ctx){
  for(const [index,stat]of priorities.entries())wrap.append(ctx.append(ctx.el('div'),ctx.el('span',String(index+1),'step-number'),ctx.append(ctx.el('span'),ctx.el('strong',stat),ctx.el('small',statHelp[stat]||'Prioritize this stat when choosing armor rolls.'))));return wrap;
 }
 function checklist(build,ctx){
- const saved=ctx.state.settings.buildChecks||{},checks=saved[build.id]||{},box=ctx.panel('Equip and practice'),items=[['exotic','Equip '+(build.guide?.exotic||'your chosen Exotic armor')],['abilities','Match the subclass, abilities and fragments below'],['armor','Equip the set pieces and look for the active set bonuses'],['practice','Practice the play loop in an easier activity']];
+ const saved=ctx.state.settings.buildChecks||{},checks=saved[build.id]||{},box=ctx.panel('Equip and practice'),items=[['exotic',(()=>{const items=(build.equipment||[]).map(e=>ctx.catalog.items.find(i=>i.hash===e.hash)),core=items.find(i=>i?.kind==='Armor'&&i.tier==='Exotic')||items.find(i=>i?.tier==='Exotic');return core?'Equip '+core.name:'Review your core equipment';})()],['abilities','Match the subclass, abilities and fragments below'],['armor','Equip the set pieces and look for the active set bonuses'],['practice','Practice the play loop in an easier activity']];
  box.classList.add('build-checklist');box.append(ctx.el('p','This checklist records your progress. It does not equip gear in the game.','muted'));
  for(const [key,label]of items)box.append(ctx.check(label,checks[key],value=>{const all=ctx.state.settings.buildChecks||={};all[build.id]||={};all[build.id][key]=value;ctx.persist();}));
  return box;

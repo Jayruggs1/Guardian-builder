@@ -1048,7 +1048,7 @@ function makeBuild(catalog,recipeId,options={},inventory=[]){
  const warnings=I.validate(generated,catalog);if(warnings.length)throw Error('Generated direction failed validation: '+warnings.join(' '));
  return generated;
 }
-const api={armorPlan,goals,recipes,supportedGoals,recipeForGoal,normalize,intrinsic,resolve,recommend,makeBuild,weaponSuggestions,wishlistTargets,bindAbilities,fragmentCapacity};
+const api={targetRoll,armorPlan,goals,recipes,supportedGoals,recipeForGoal,normalize,intrinsic,resolve,recommend,makeBuild,weaponSuggestions,wishlistTargets,bindAbilities,fragmentCapacity};
 if(typeof module!=='undefined')module.exports=api;else root.Directions=api;
 })(globalThis);
 

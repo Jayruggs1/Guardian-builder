@@ -20,6 +20,7 @@ function render(container,m,ctx){
  if(m.pairings.exotics.length){const grid=el('div',null,'pairing-grid');for(const [index,w]of m.pairings.exotics.entries()){const card=el('article',null,'pairing-card');card.append(append(el('div',null,'walkthrough-item-title'),ctx.image(w.item,'detail-icon'),append(el('div'),el('strong',w.item.name),ctx.chip(index===0?'Suggested pairing':'Alternative'))),el('p',w.why),el('small','HOW TO USE IT'),el('p',w.use),el('p',w.caution,'muted'),button('Inspect '+w.item.name+' & source',()=>ctx.inspect(w.item),'ghost'));const evidence=el('details');evidence.append(el('summary','Read the weapon effects'),el('p',w.evidence));card.append(evidence);grid.append(card);}pair.append(grid);}
  else pair.append(el('p',m.checked?'No checked Exotic weapon pairing is available for this direction in these definitions. A Legendary weapon can still support the loop.':'Choose or restore a checked direction for tailored weapon pairings.'));
  if(m.pairings.legendaries.length){const more=el('details');more.append(el('summary','Legendary alternatives'));for(const w of m.pairings.legendaries)more.append(button(w.item.name,()=>ctx.inspect(w.item),'text-button'),el('p',w.why),el('small',w.caution));pair.append(more);}wrap.append(pair);
+ root.ArtifactView.render(wrap,m.build,ctx,{mode:'summary'});
  wrap.append(el('small','Recommendations use the bundled Bungie definitions and curated build conditions. Unlocks, owned rolls and current acquisition offers still need checking in game.'));container.append(wrap);
 }
 root.WalkthroughView={render};

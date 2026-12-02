@@ -7,7 +7,7 @@ function render(container,ctx){
  if(build){copy.append(append(el('div',null,'row dash-tags'),ctx.chip((profile.element?profile.element+' ':'')+root.Guardian.classes[profile.classType].name),ctx.chip(next.done+'/4 setup checks recorded')));copy.append(button('Continue build',()=>ctx.openBuild(build),'primary'));}
  else copy.append(button('Find my build',ctx.findBuild,'primary'));
  const art=el('div',null,'dash-feature-art');art.setAttribute('aria-hidden','true');if(insight?.exotic)art.append(ctx.image(insight.exotic,'dash-exotic-art'));else art.append(el('span',profile.element||'LIGHTFORGE','dash-element-word'));
- hero.append(copy,art);container.append(hero);
+ copy.append(button('Create a Build',ctx.createBuild,'ghost'));hero.append(copy,art);container.append(hero);
  const grid=el('div',null,'dashboard-grid'),step=el('section',null,'panel dashboard-step'),gear=el('section',null,'panel dashboard-gear'),learn=el('section',null,'panel dashboard-learn');
  step.append(el('span','01 / NEXT STEP','eyebrow'),el('h3',build?next.label:'Choose your playstyle'),el('p',build?next.description:'Pick a focus such as healing, ability uptime or weapon play. You can explore every option before committing.'));
  if(build){const progress=el('progress');progress.max=4;progress.value=next.done;progress.setAttribute('aria-label','Setup checks recorded');step.append(progress,el('small','You record these checks after equipping and practicing in Destiny.'),button(next.kind==='farm'?'Open farm plan':next.kind==='ready'?'Review build':'View setup checklist',()=>ctx.next(next),'ghost'));}

@@ -20,13 +20,14 @@ function render(container,ctx){
  if(key==='context'&&value==='pvp'){settings.goal='pvp';settings.secondary='';}
  if(key==='context'&&value!=='pvp'&&settings.goal==='pvp')settings.goal='balanced';
  if(key==='classType'){const available=new Set(D.supportedGoals(value).map(g=>g.id));if(!available.has(settings.goal))settings.goal='balanced';if(!available.has(settings.secondary))settings.secondary='';}
- if(key!=='directionId')delete settings.directionId;state.settings.guide={...settings};Guardian.savePreferences(state,settings);persist();ctx.rerender();};
+ if(!['directionId','artifactHash'].includes(key))delete settings.directionId;state.settings.guide={...settings};Guardian.savePreferences(state,settings);persist();ctx.rerender();};
  const controls=el('div',null,'guide-controls');
  controls.append(field('Guardian class',select([[2,'Warlock'],[0,'Titan'],[1,'Hunter']],settings.classType,v=>change('classType',Number(v)))),
  field('Where will you play?',select([['solo','Solo PvE'],['team','Fireteam PvE'],['solo-endgame','Harder solo PvE'],['team-endgame','Harder fireteam PvE'],['pvp','Crucible / PvP']],settings.context,v=>change('context',v))));
  const options=el('details',null,'guide-options');options.open=!!ctx.ui.guideOptions;options.ontoggle=()=>ctx.ui.guideOptions=options.open;
  options.append(el('summary','More options'),field('Armor farming preference',select([['easy','Patrol & matchmade farms'],['all','Include raids & dungeons']],settings.farmAccess,v=>change('farmAccess',v))),field('Secondary focus',focusSelect(settings.secondary,true)),field('Equipment preference',select([['all','Any gear'],['prefer','Prefer exotics I own'],['owned','Only exotics I own']],settings.ownership,v=>change('ownership',v))),
  field('Subclass preference',select([['','Choose for me'],['Solar','Solar'],['Void','Void'],['Arc','Arc'],['Stasis','Stasis'],['Strand','Strand'],['Prismatic','Prismatic']],settings.element,v=>change('element',v))));
+ if(catalog.artifacts?.length)options.append(field('Artifact preference',select([['','Recommend for this build'],...catalog.artifacts.map(a=>[a.hash,a.name])],settings.artifactHash||'',v=>change('artifactHash',Number(v)||null))));
  controls.append(options);container.append(controls);
  const goals=el('div',null,'guide-focus');
  goals.append(field('What should this build focus on?',focusSelect(settings.goal)),el('small',supported.size+' build focuses for this class. Choose a second focus in More options.','muted'));
@@ -69,6 +70,7 @@ function render(container,ctx){
  if(pairings.legendaries.length){support.append(el('h4','Legendary options'));for(const w of pairings.legendaries)support.append(append(button('',()=>inspect(w.item),'weapon-link legendary-weapon-link'),image(w.item),append(el('span'),el('strong',w.item.name),el('small',w.why))));support.append(el('small','Listed perks are possible rolls; inspect your copy.','muted'));}
  loop.append(support);
  }
+ if(catalog.artifacts?.length)ArtifactView.render(loop,ArtifactView.preview(catalog,direction,settings,state.inventory),learningCtx,{mode:'preview'});
  columns.append(gear,loop);card.append(columns);
  const details=el('details',null,'guide-details');details.append(el('summary','Details'),el('p',recipe.why),...recipe.cautions.map(s=>el('p',s,'muted')),el('p','Other choices: '+recipe.optional.join(' · '),'muted'),button('Inspect exotic',()=>inspect(armor),'ghost'));
  if(direction.unassigned.length)details.append(el('p','Review: '+direction.unassigned.map(x=>x.name+' ('+x.reason+')').join('; '),'muted'));

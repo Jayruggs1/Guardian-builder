@@ -78,6 +78,6 @@ test('Stasis totems and trinkets respect capacity, fill fragments and survive co
  const extra=c.references.find(p=>I.isFragment(p)&&!selected.includes(p)),subclass=c.references.find(p=>p.hash===b.subclassHash);
  subclass.sockets.push({index:50,options:[extra.hash]});b.abilities[50]=extra.hash;assert.ok(I.validate(b,c).some(s=>/capacity/.test(s)));
  const compiled=require('../catalog.cjs').compile({DestinyInventoryItemDefinition:{1:{hash:1,itemType:19,itemTypeDisplayName:'Stasis Aspect',displayProperties:{name:'Bleak Watcher'},plug:{plugCategoryIdentifier:'warlock.stasis.totems',energyCapacity:{energyType:5,capacityValue:2}}}}},'fixture');
- assert.equal(compiled.schema,6);assert.equal(compiled.references[0].fragmentCapacity,2);
+ assert.equal(compiled.schema,7);assert.equal(compiled.references[0].fragmentCapacity,2);
 });
 

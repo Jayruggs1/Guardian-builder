@@ -42,10 +42,9 @@ function finish(state,{experience:level='returning',name='',classType=2,element=
 function setExperience(state,value){if(!experience.some(e=>e.id===value))throw Error('Choose an experience level');ensure(state).experience=value;}
 function savePreferences(state,preferences){const p=current(state);if(Number(preferences.classType)===p.classType)p.preferences={...preferences};}
 function elementForBuild(build,catalog){
- if(elements.includes(build.guide?.element))return build.guide.element;
  const name=(catalog.references||[]).find(i=>i.hash===build.subclassHash)?.name||'';
  const aliases={Solar:/solar|dawnblade|sunbreaker|gunslinger/i,Arc:/arc|stormcaller|striker|arcstrider/i,Void:/void|voidwalker|sentinel|nightstalker/i,Stasis:/stasis|shadebinder|behemoth|revenant/i,Strand:/strand|broodweaver|berserker|threadrunner/i,Prismatic:/prismatic/i};
- return elements.find(e=>aliases[e].test(name))||'';
+ return elements.find(e=>aliases[e].test(name))||(elements.includes(build.guide?.element)?build.guide.element:'');
 }
 function activate(state,build,catalog){
  const p=current(state);if(p.classType!==Number(build.classType))throw Error('Choose a matching Guardian before activating this build');
@@ -61,7 +60,7 @@ function remove(state,id){const i=ensure(state);if(i.profiles.length===1)throw E
 function activeBuild(state){const p=current(state);return state.builds.find(b=>b.id===p.activeBuildId&&b.classType===p.classType)||null;}
 function nextAction(state){
  const b=activeBuild(state);if(!b)return {kind:'build',label:'Find a build',description:'Choose how you want to play, then save a build to work toward.',done:0,total:4};
- const checks=state.settings.buildChecks?.[b.id]||{},steps=[['exotic','Equip the core Exotic'],['abilities','Match your subclass and abilities'],['armor','Check your armor set bonuses'],['practice','Practice the play loop']],done=steps.filter(([key])=>checks[key]).length,missing=steps.find(([key])=>!checks[key]);
+ const checks=state.settings.buildChecks?.[b.id]||{},steps=[['exotic',b.workshop&&!b.workshop.anchorHashes?.length?'Review your core equipment':'Equip the core Exotic'],['abilities','Match your subclass and abilities'],['armor','Check your armor set bonuses'],['practice','Practice the play loop']],done=steps.filter(([key])=>checks[key]).length,missing=steps.find(([key])=>!checks[key]);
  if(missing)return {kind:'setup',label:missing[1],description:'Continue your equip-and-practice checklist for '+b.name+'.',buildId:b.id,done,total:4};
  const hashes=new Set(b.equipment.map(e=>e.hash)),owned=new Set(state.inventory.map(i=>i.hash)),target=state.wishlist.find(w=>hashes.has(w.hash)&&!w.acquired&&!owned.has(w.hash));
  if(target)return {kind:'farm',label:'Work on your next gear target',description:'Open the farming plan for this loadout.',buildId:b.id,targetHash:target.hash,done,total:4};

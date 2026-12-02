@@ -3,6 +3,8 @@
 const Mechanics=typeof module!=='undefined'?require('./mechanics.js'):root.Mechanics;
 const isAspect=p=>/aspect|\.totems$/i.test(p?.category||'')||/\bAspect\b/i.test(p?.type||'');
 const isFragment=p=>/fragment|\.trinkets$/i.test(p?.category||'')||/\bFragment\b/i.test(p?.type||'');
+const referenceCache=new WeakMap();
+function referencesFor(catalog){const definitions=catalog.references||[],cached=referenceCache.get(definitions);if(cached&&cached.length===definitions.length)return cached.map;const map=new Map(definitions.map(i=>[i.hash,i]));referenceCache.set(definitions,{length:definitions.length,map});return map;}
 const slots=[1498876634,2465295065,953998645,3448274439,3551918588,14239492,20886954,1585787867];
 const labels=['Kinetic / top weapon','Energy / middle weapon','Power weapon','Helmet','Gauntlets','Chest','Legs','Class item'];
 const objectives={
@@ -52,7 +54,7 @@ const meritCache=new WeakMap();
 function merit(item,objective){let cache=meritCache.get(item);if(!cache){cache=new Map();meritCache.set(item,cache);}if(cache.has(objective))return cache.get(objective);const weaponFit=choices(item,objective).reduce((n,s)=>n+s.choices[0].matched.length,0);if(item.kind!=='Armor'){cache.set(objective,weaponFit);return weaponFit;}const intrinsic=entries(item).flatMap(s=>s.options.filter(p=>p.hash===s.initial||p.category==='intrinsics'));const value=weaponFit+descriptionFit(intrinsic.map(p=>p.description).join(' '),objective);cache.set(objective,value);return value;}
 function newBuild(){return {id:globalThis.crypto?.randomUUID?.()||String(Date.now()),name:'Untitled build',classType:2,objective:'Melee regeneration',activity:'Solo PvE',difficulty:'Standard',subclassHash:null,abilities:{},equipment:[],mods:[],artifact:[],priorities:['Melee','Grenade','Health'],notes:'',updated:new Date().toISOString()};}
 function fragmentCapacity(build,catalog){
- const refs=new Map((catalog.references||[]).map(i=>[i.hash,i])),aspects=Object.values(build.abilities||{}).map(h=>refs.get(Number(h))).filter(i=>i&&isAspect(i));
+ const refs=referencesFor(catalog),aspects=Object.values(build.abilities||{}).map(h=>refs.get(Number(h))).filter(i=>i&&isAspect(i));
  if(!aspects.length)return 0;
  if(aspects.every(a=>Number.isInteger(a.fragmentCapacity)&&a.fragmentCapacity>=0))return aspects.reduce((n,a)=>n+a.fragmentCapacity,0);
  const stat=(catalog.stats||[]).find(s=>/aspect.*(energy|capacity)|fragment.*(slot|capacity)|(slot|capacity).*fragment/i.test(s.name));
@@ -74,7 +76,7 @@ function validate(build,catalog){
  const modsByItem=new Map();
  for(const m of build.mods||[]){const target=selected.find(e=>e.hash===m.itemHash),def=map.get(m.itemHash),socket=def&&entries(def).find(s=>s.index===m.socket),plug=socket?.options.find(p=>p.hash===m.hash);if(!target||!plug){issues.push('Armor mod is incompatible with the selected item socket.');continue;}const key=m.itemHash+':'+m.socket;if(modsByItem.has(key))issues.push('Two mods occupy one armor socket.');modsByItem.set(key,plug);}
  const energy={};for(const m of build.mods||[]){const p=modsByItem.get(m.itemHash+':'+m.socket);energy[m.itemHash]=(energy[m.itemHash]||0)+(p?.energyCost||0);}for(const [h,cost]of Object.entries(energy))if(cost>10)issues.push((map.get(Number(h))?.name||h)+' exceeds 10 armor energy.');
- const references=new Map((catalog.references||[]).map(i=>[i.hash,i]));
+ const references=referencesFor(catalog);
  const abilityHashes=Object.values(build.abilities||{}).map(Number);if(new Set(abilityHashes).size!==abilityHashes.length)issues.push('A subclass plug is selected more than once.');
  const selectedAbilities=Object.values(build.abilities||{}).map(h=>references.get(Number(h))).filter(Boolean);
  const capacity=fragmentCapacity(build,catalog);
@@ -84,11 +86,12 @@ function validate(build,catalog){
 function completeness(build,catalog){const map=new Map(catalog.items.map(i=>[i.hash,i]));return {missingSlots:slots.filter(s=>!build.equipment.some(e=>slot(map.get(e.hash)||{})===s)).map(s=>labels[slots.indexOf(s)]),hasSubclass:!!build.subclassHash};}
 function setBonuses(build,catalog){const counts={};for(const e of build.equipment){const i=catalog.items.find(i=>i.hash===e.hash);if(i?.setHash)counts[i.setHash]=(counts[i.setHash]||0)+1;}return (catalog.sets||[]).filter(s=>counts[s.hash]).map(s=>({...s,count:counts[s.hash],active:s.bonuses.filter(b=>counts[s.hash]>=b.required)}));}
 function analyze(build,catalog){
- const map=new Map([...catalog.items,...catalog.references||[]].map(i=>[i.hash,i])),sources=[];
+ const equipment=new Map(catalog.items.map(i=>[i.hash,i])),references=referencesFor(catalog),map={get:h=>equipment.get(h)||references.get(h)},sources=[];
  for(const e of build.equipment){const i=map.get(e.hash);if(!i)continue;sources.push({name:i.name,text:i.description||'',hash:i.hash});for(const socket of entries(i)){const p=socket.options.find(p=>p.hash===socket.initial&&p.category==='intrinsics');if(p&&!(e.perks||[]).some(x=>x.hash===p.hash))sources.push({name:p.name,text:p.description,hash:p.hash});}for(const p of e.perks||[]){const plug=entries(i).find(s=>s.index===p.socket)?.options.find(o=>o.hash===p.hash);if(plug)sources.push({name:plug.name,text:plug.description,hash:plug.hash});}}
  for(const h of Object.values(build.abilities||{})){const i=map.get(Number(h));if(i)sources.push({name:i.name,text:i.description,hash:i.hash});}
  for(const m of build.mods||[]){const i=map.get(m.itemHash),p=i&&entries(i).find(s=>s.index===m.socket)?.options.find(p=>p.hash===m.hash);if(p)sources.push({name:p.name,text:p.description,hash:p.hash});}
  for(const s of setBonuses(build,catalog))for(const p of s.active)sources.push({name:p.name,text:p.description,hash:p.hash});
+ if(build.artifactPlan){const api=typeof module!=='undefined'?require('./artifacts.js'):root.Artifacts;if(api)sources.push(...api.sources(catalog,build));}
  const keywords=['Scorch','Ignition','Radiant','Restoration','Cure','Devour','Volatile','Overshield','Weaken','Suppression','Invisibility','Amplified','Jolt','Blind','Ionic Trace','Slow','Freeze','Shatter','Frost Armor','Stasis Shard','Suspend','Sever','Unravel','Woven Mail','Threadling','Tangle','Transcendence'];
  const interactions=keywords.map(k=>({keyword:k,sources:sources.filter(s=>new RegExp(k,'i').test(s.text))})).filter(i=>i.sources.length);
  const edges=[];
@@ -118,7 +121,7 @@ function gameplayLoops(sources){
 const objectiveWords={grenade:['grenade'],melee:['melee'],survival:['heal','cure','restoration','devour','overshield','woven mail','frost armor'],support:['allies','teammates','cure','radiant'],super:['super energy','orb'],clear:['scorch','ignition','jolt','volatile','shatter','threadling','tremor'],damage:['weapon damage','damage bonus'],ammo:['ammo','reload'],dueling:['stability','accuracy','aim','handling'],aggression:['sprint','slide','handling']};
 function descriptionFit(text,objective){text=String(text||'').toLowerCase();return roleTags(objective).reduce((n,t)=>n+(objectiveWords[t]||[]).filter(w=>text.includes(w)).length,0);}
 function configuredAbilities(build,catalog){
- const refs=new Map((catalog.references||[]).map(i=>[i.hash,i])),result=structuredClone(build),sub=refs.get(build.subclassHash);
+ const refs=referencesFor(catalog),result=structuredClone(build),sub=refs.get(build.subclassHash);
  if(!sub)return result;
  result.abilities||={};
  const used=new Set(Object.values(result.abilities).map(Number));
@@ -188,6 +191,6 @@ function simulate(input){
  const shot=damage*buff*debuff,burstTime=Math.max(0,(mag-1)*60/rpm),cycle=mag*60/rpm+reload;
  return {shot,burstDamage:shot*mag,burstTime,sustainedDPS:shot*mag/cycle,totalDamage:shot*reserves,effectiveHealth:hp/(1-dr),assumptions:'User-supplied values; one weapon, constant hit damage, uninterrupted firing, no misses, one independent buff and one debuff. Sustained DPS includes the shot interval at the reload boundary. No game benchmark or automated stacking rule is implied.'};
 }
-const api={isAspect,isFragment,fragmentCapacity,gameplayLoops,configuredAbilities,fillMods,descriptionFit,instancePriority,slots,labels,objectives,perkRoles,entries,slot,choices,roll,merit,newBuild,validate,completeness,setBonuses,analyze,generate,score,vault,simulate};
+const api={referencesFor,isAspect,isFragment,fragmentCapacity,gameplayLoops,configuredAbilities,fillMods,descriptionFit,instancePriority,slots,labels,objectives,perkRoles,entries,slot,choices,roll,merit,newBuild,validate,completeness,setBonuses,analyze,generate,score,vault,simulate};
 if(typeof module!=='undefined')module.exports=api;else root.Intelligence=api;
 })(globalThis);

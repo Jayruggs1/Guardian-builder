@@ -3,7 +3,7 @@
 Choose how you want to play. Get a build, learn why its parts fit, and work toward its armor and weapons.
 
 ## Install
-[Download the Windows installer](https://github.com/Jayruggs1/Guardian-builder/releases/download/v0.8.1/Lightforge-Setup-0.8.1-x64.exe), or get the portable application from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases).
+[Download the Windows installer](https://github.com/Jayruggs1/Guardian-builder/releases/download/v0.8.2/Lightforge-Setup-0.8.2-x64.exe), or get the portable application from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases).
 The installer creates desktop and Start menu shortcuts. Node.js and Git are not needed. Existing users can update in Settings. Builds, notes, farm targets and recorded inventory are preserved.
 
 ## Start with your Guardian
@@ -31,6 +31,8 @@ The New Light lesson explains subclasses, Aspects, Fragments, Exotic limits, set
 
 ## Armor recommendations
 Armor suggestions use curated relationships between the actual set effects and your selected focus. They account for class, the chosen Exotic slot, relevant elements or weapon types, ownership and farming preference. Patrol and matchmade routes are prioritized by default; raids and dungeons can be included under More options.
+
+The Build Guide shows the full published descriptions of both set bonuses, including their activation conditions. Labels distinguish bonuses included in your target from those needing more matching pieces, so you can compare two pieces with four before saving.
 
 Two- and four-piece targets reserve real compatible armor pieces in generated builds. The farm list receives those same pieces. Saved builds compute active bonuses from the equipment they actually contain. Changing a set preserves the Exotic, weapons and notes.
 

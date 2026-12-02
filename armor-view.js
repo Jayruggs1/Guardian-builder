@@ -40,8 +40,12 @@ function recommended(container,direction,settings,ctx){
  const choices=[...recommendations];if(!choices.some(s=>s.hash===selected.hash))choices.unshift(selected);
  box.append(ctx.field('Armor set target',ctx.select(choices.map(s=>[s.hash,s.name]),selected.hash,v=>ctx.change('armorSetHash',Number(v)))),ctx.field('Set size',ctx.select([[2,'2 matching pieces · first bonus'],[4,'4 matching pieces · both bonuses']],count,v=>ctx.change('armorPieces',Number(v)))));
  box.append(ctx.el('p',selected.reason||selected.profile?.why||'Use the set’s published bonuses with this build.'),preview(plan.pieces,ctx));
- for(const bonus of plan.bonuses)box.append(ctx.append(ctx.el('p'),ctx.el('strong',bonus.required+' pieces · '+bonus.name+(ctx.compact?'':': ')),ctx.compact?document.createTextNode(''):document.createTextNode(bonus.description)));
- if(selected.profile?.condition)box.append(ctx.el('small',selected.profile.condition));
+ for(const bonus of selected.bonuses){
+ const included=bonus.required<=count,block=ctx.el('section',null,'set-bonus-detail'+(included?' planned':' unplanned'));
+ block.append(ctx.append(ctx.el('div',null,'set-bonus-heading'),ctx.el('strong',bonus.required+' pieces · '+bonus.name),ctx.chip(included?'Included in target':'Requires '+bonus.required+' matching pieces')),ctx.el('p',bonus.description||'The effect description is unavailable in these definitions. Inspect the set in game before choosing it.','set-bonus-description'));box.append(block);
+ }
+ if(selected.profile?.condition)box.append(ctx.append(ctx.el('p',null,'set-build-condition'),ctx.el('strong','Build condition: '),document.createTextNode(selected.profile.condition)));
+
  box.append(ctx.el('p','Get it: '+plan.farm.route,'gold-text'),ctx.button('How to farm this set',()=>detail(selected,ctx,{classType:settings.classType,exotic:direction.armor})));
  container.append(box);return plan;
 }

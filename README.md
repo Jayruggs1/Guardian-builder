@@ -43,7 +43,7 @@ Build Guide previews and generated builds include artifact suggestions. Saved pl
 ## Class and subclass coverage
 Every one of the 18 class/subclass combinations has foundational builds for general playstyles, including Super generation, grenade and melee regeneration, sustain, support, weapon damage and control. Specialized directions take precedence where available. Foundational builds explain their actual armor, ability, weapon and mod conditions; they are not playtested performance rankings.
 
-The guide features Seventh Seraph crystal-detonation builds for Titan, Hunter and Warlock. Each uses four compatible set pieces, an explicit crystal source, Warmind Charge instructions and the Cosmodrome farming route. The Solar detonation does not require a Solar subclass. Stasis Hunter also has a featured Silence and Squall cycle using Star-Eater Scales and Whisper of Bonds orbs.
+The guide features Seventh Seraph crystal-detonation builds for Titan, Hunter and Warlock on both Stasis and Prismatic. Each uses four compatible set pieces, an explicit crystal source, Warmind Charge instructions and the Cosmodrome farming route. The Solar detonation does not require a Solar subclass. Stasis Hunter also has a featured Silence and Squall cycle using Star-Eater Scales and Whisper of Bonds orbs.
 
 All 558 class/subclass/focus combinations are audited. If a requested mechanic has no direct checked plan for the selected kit, working alternatives explicitly explain the changed subclass or focus and preserve the chosen class. The app does not claim that every subclass inherently supplies every elemental verb.
 

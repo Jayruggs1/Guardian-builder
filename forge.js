@@ -75,6 +75,7 @@ function bind(catalog,sub,reqs){
  for(const r of reqs)for(const g of r.groups){if(Object.values(abilities).some(h=>g.names.includes(ix.refs.get(h)?.name)))continue;
  const choices=sub.sockets.flatMap(s=>s.options.map(h=>({socket:s.index,p:ix.refs.get(h)}))).filter(x=>x.p&&g.names.includes(x.p.name)&&abilities[x.socket]===undefined&&!used.has(x.p.hash)).sort((a,b)=>g.names.indexOf(a.p.name)-g.names.indexOf(b.p.name)||a.p.hash-b.p.hash);
  const v=choices[0];if(v){abilities[v.socket]=v.p.hash;used.add(v.p.hash);}}
+ for(const r of reqs)if(!r.classItem&&r.superElements.length&&!Object.values(abilities).some(h=>category(ix.refs.get(h)||{})==='Super')){const option=sub.sockets.flatMap(s=>s.options.map(h=>({socket:s.index,p:ix.refs.get(h)}))).find(x=>x.p&&category(x.p)==='Super'&&r.superElements.some(e=>ix.plugElements.get(x.p.hash)?.has(e)));if(option)abilities[option.socket]=option.p.hash;}
  for(const r of reqs)if(r.grenadeElements.length){const options=sub.sockets.flatMap(s=>s.options.map(h=>({socket:s.index,p:ix.refs.get(h)}))).filter(x=>x.p&&category(x.p)==='Grenade'&&r.grenadeElements.some(e=>ix.plugElements.get(x.p.hash)?.has(e)));if(!Object.values(abilities).some(h=>options.some(x=>x.p.hash===h))){const v=options.find(x=>abilities[x.socket]===undefined);if(v)abilities[v.socket]=v.p.hash;}}
  return abilities;
 }
@@ -132,8 +133,10 @@ function review(catalog,build,{context}={}){
  for(const x of exotics){const r=requirements(catalog,x.item,build.classType,x.entry);
  if(!r.text)warnings.push({text:x.item.name+': the functional effect is unavailable. Review it in game.',kind:'effect'});
  if(r.classItem)warnings.push({text:x.item.name+': verify your actual two Spirit perks. Manifest defaults do not prove your roll; the full random-roll interaction is not checked.',kind:'roll'});
- if(r.superElements.length&&!r.superElements.includes(e))errors.push({text:x.item.name+' names '+r.superElements.join(' or ')+' for its Super/subclass condition; selected '+(e||'none')+'.',kind:'element'});
- else if(r.superElements.length)supported.push(x.item.name+': '+e+' matches the published Super/subclass condition.');
+ const superAbility=selected.find(p=>category(p)==='Super'),superElements=r.classItem?[e]:[...(ix.plugElements.get(superAbility?.hash)||(e!=='Prismatic'?new Set([e]):[]))];
+ if(r.superElements.length&&!superElements.length)warnings.push({text:x.item.name+': the selected Super element could not be resolved. Confirm its requirement in game.',kind:'element'});
+ else if(r.superElements.length&&!r.superElements.some(e=>superElements.includes(e)))errors.push({text:x.item.name+' names '+r.superElements.join(' or ')+' for its '+(r.classItem?'subclass':'Super')+' condition; selected '+(superElements.join(' / ')||'none')+'.',kind:'element'});
+ else if(r.superElements.length)supported.push(x.item.name+': '+superElements.join(' / ')+' matches the published '+(r.classItem?'subclass':'Super')+' condition.');
  for(const g of r.groups){const matches=selected.filter(p=>g.names.includes(p.name));if(!matches.length)(g.hard?errors:warnings).push({text:x.item.name+' mentions '+g.names.join(' / ')+'. Review this part of the effect against your selected '+g.kind.toLowerCase()+'.',kind:'ability'});else supported.push(x.item.name+': '+matches.map(p=>p.name).join(', ')+' appears in its '+g.kind.toLowerCase()+' effect.');}
  if(r.grenadeElements.length){const matches=selected.some(p=>category(p)==='Grenade'&&r.grenadeElements.some(e=>ix.plugElements.get(p.hash)?.has(e)));if(!matches)errors.push({text:x.item.name+' names a '+r.grenadeElements.join(' / ')+' grenade; select a matching grenade.',kind:'ability'});else supported.push(x.item.name+': the selected grenade matches the listed element.');}
  if(r.weaponTypes.length){const match=items.some(x=>x.item.kind==='Weapon'&&r.weaponTypes.some(t=>D.normalize(x.item.type).includes(D.normalize(t))));if(match)supported.push(x.item.name+': a listed weapon type is equipped.');else errors.push({text:x.item.name+' names a weapon type: '+r.weaponTypes.join(' / ')+'.',kind:'weapon'});}

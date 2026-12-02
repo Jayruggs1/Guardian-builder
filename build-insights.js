@@ -10,10 +10,8 @@ function checked(catalog,build){
  const matches=direction.available&&direction.subclass.hash===build.subclassHash&&(build.equipment||[]).some(e=>{const item=catalog.items.find(i=>i.hash===e.hash);return item?.kind==='Armor'&&item.classType===build.classType&&D.normalize(item.name)===D.normalize(recipe.exotic)&&new RegExp(recipe.guard,'i').test(D.intrinsic(item));})&&recipe.required.every(name=>selected.some(i=>normalize(i.name)===normalize(name)))&&D.checkRequirements(catalog,build,recipe).length===0;
  return {...direction,matches};
 }
-function pairings(catalog,direction,inventory=[],context='solo'){
- if(!direction?.available)return {exotics:[],legendaries:[]};
- const recipe=direction.recipe,owned=new Set(inventory.map(i=>i.hash)),rows=[];
- const rules=[
+function pairingRules(recipe,context='solo'){
+ return [
  {name:'Verglas Curve',guard:/stasis arrows.*create stasis crystals/is,fit:()=>recipe.goals.includes('shatter')&&recipe.element==='Stasis',why:'Creates an additional supply of Stasis crystals for the shatter and construct-detonation plan.',use:'Earn Stasis arrows with weapon final blows, then hip-fire them into the environment to create crystals.',caution:'The armor detonation still needs four Seventh Seraph pieces and active Warmind Charges. Weapon crystals do not bypass those conditions.'},
  {name:'Wicked Implement',guard:/precision hits.*slowed/is,fit:()=>recipe.element==='Stasis'&&recipe.goals.some(g=>['freeze','shatter','frost_armor'].includes(g)),why:'Adds weapon-based Slow and a conditional Stasis-shard route between ability uses.',use:'Land rapid precision hits for Creeping Attrition, then follow its crystal-destruction or precision-final-blow condition for a shard.',caution:'Shard production requires Creeping Attrition. A shard only grants Frost Armor when your selected Harvest or another explicit source supplies it.'},
  {name:'Bad Juju',guard:/grant super energy/is,fit:()=>recipe.goals.includes('super')&&!recipe.weaponDamage,why:'Adds a weapon-final-blow source of Super energy to your orb and ability plan.',use:'Secure weapon final blows to build String of Curses and receive its listed Super-energy benefit.',caution:'It requires final blows; sustained boss damage alone does not satisfy this weapon trigger. Keep a matching weapon available for Harmonic Siphon.'},
@@ -23,6 +21,22 @@ function pairings(catalog,direction,inventory=[],context='solo'){
  {name:'Red Death Reformed',guard:/final blows with this weapon cure you/i,fit:()=>recipe.goals.some(g=>['heal','survival'].includes(g)),why:'Adds a weapon-triggered heal when your ability sustain is unavailable.',use:'Secure a weapon final blow for Cure; reload afterward to cure nearby allies.',caution:'Cure needs the stated final-blow trigger and is different from Restoration.'},
  {name:'Tessellation',guard:/final blows grant grenade.*energy/i,fit:()=>recipe.goals.includes('grenade'),why:'Weapon final blows support grenade recovery.',use:'Use the weapon for final blows between grenade casts.',caution:'Its alternate action consumes your grenade. Keep that grenade available when the armor loop needs it.'}
  ];
+}
+function matchesWeapon(recipe,item,context='solo'){
+ if(item?.kind!=='Weapon'||item.tier!=='Exotic')return false;
+ if(recipe.weaponTypes&&!recipe.weaponTypes.some(t=>normalize(item.type).includes(normalize(t))))return false;
+ if(recipe.weaponAmmo&&item.ammo!==recipe.weaponAmmo)return false;
+ const rule=pairingRules(recipe,context).find(r=>normalize(r.name)===normalize(item.name));
+ if(rule&&rule.fit()&&rule.guard.test(selectedEffects(item)))return true;
+ if(!recipe.weaponTypes)return false;
+ if(recipe.weaponDamage&&item.damage!==recipe.weaponDamage)return false;
+ if(recipe.requiredWeaponPerksAny&&!I.entries(item).some(s=>s.options.some(p=>recipe.requiredWeaponPerksAny.some(n=>normalize(n)===normalize(p.name)))))return false;
+ return true;
+}
+function pairings(catalog,direction,inventory=[],context='solo'){
+ if(!direction?.available)return {exotics:[],legendaries:[]};
+ const recipe=direction.recipe,owned=new Set(inventory.map(i=>i.hash)),rows=[];
+ const rules=pairingRules(recipe,context);
  for(const rule of rules){
  if(!rule.fit())continue;
  const candidates=catalog.items.filter(i=>i.kind==='Weapon'&&i.tier==='Exotic'&&normalize(i.name)===normalize(rule.name)&&rule.guard.test(selectedEffects(i))&&(!recipe.weaponTypes||recipe.weaponTypes.some(t=>normalize(i.type).includes(normalize(t))))&&(!recipe.weaponAmmo||i.ammo===recipe.weaponAmmo)).sort((a,b)=>Number(owned.has(b.hash))-Number(owned.has(a.hash))||Number(!!b.source)-Number(!!a.source)||a.hash-b.hash);
@@ -61,6 +75,6 @@ function dashboard(catalog,state){
  const profile=G.current(state),build=G.activeBuild(state),insight=build?explain(catalog,build,state.inventory):null;
  return {profile,build,insight,next:G.nextAction(state),targets:targets(catalog,state,build),saved:state.builds.filter(b=>b.classType===profile.classType).slice().sort((a,b)=>String(b.updated||b.created||'').localeCompare(String(a.updated||a.created||''))).slice(0,3),inventoryKnown:state.inventory.length>0};
 }
-const api={selectedEffects,checked,pairings,explain,preview,targets,dashboard};
+const api={matchesWeapon,selectedEffects,checked,pairings,explain,preview,targets,dashboard};
 if(typeof module!=='undefined')module.exports=api;else root.BuildInsights=api;
 })(globalThis);

@@ -1,15 +1,11 @@
-Lightforge 0.10.0: Every class, every subclass, and crystal-set synergies
+Lightforge 0.10.1: Fix Exotic picker freezing
 
-All 18 class/subclass combinations now have foundational build directions for general playstyles, including Super generation, grenades, melee, sustain, support, weapon damage, ammo management and control. Natural elemental goals select concrete ability and fragment sources. Specialized directions remain prioritized where available. Unsupported combinations offer working alternatives that explain what changes, preserving your class.
+Selecting an Exotic in Create a Build no longer calculates the entire class catalog on the interface thread. The picker closes promptly while matching build directions load in a background worker. Exotic inspection and Build around this use the same asynchronous path, with visible loading and retry feedback.
 
-Armor recommendations also check selected ability and weapon-perk sources for cross-element matches. For example, an actually selected Voltshot roll can support a Jolt set on another subclass. Unselected perk alternatives and changed effect text do not count as evidence.
+Armor choices resolve only profiles for the selected armor. Weapon choices check eligible pairings before resolving their profiles, avoiding unrelated weapon and Legendary scans. Existing compatibility guards remain in place.
 
-Seventh Seraph is now recognized as a Stasis crystal synergy. Featured Titan, Hunter and Warlock builds on Stasis and Prismatic include a real crystal source, four compatible set pieces, Warmind Charge instructions and the Cosmodrome farming route. Two pieces grant the charge effect; four provide the Solar damage-and-healing detonation. A Solar subclass is not required.
+Requests are cached by item, class and activity. Late direction responses do not change a newer selection. A late generated proposal cannot overwrite a draft that was changed, replaced or affected by refreshed definitions.
 
-Stasis Hunter Super generation now includes a featured Silence and Squall build using Star-Eater Scales, Whisper of Bonds orb generation, orb mods and qualifying pickups. It does not promise an infinite Super loop or fixed cooldown.
+Regression checks exercise the cold Ashen Wake picker click, continued interface responsiveness, changing Exotics during loading, late results, generation, inspection and saving. The native Windows startup checks also use the actual picker and reject recommendation calculations on the renderer thread.
 
-The subclass selector is directly visible in Build Guide. Required weapon elements, selected weapon perks, Super-energy mods and featured set thresholds are checked in build generation and viability review. Generated builds include a Primary-ammo option when a flexible slot allows it. Mod suggestions diversify selected effects instead of filling every slot with the same first choice.
-
-CI audits all 558 class/subclass/focus combinations alongside the Exotic and armor-set checks. Recommendations assess compatibility and published effect conditions; they do not measure damage, uptime or endgame performance. Existing builds, notes, profiles, inventory, farming targets and artifact plans are preserved.
-
-Update in Settings or install this version. The Windows installer creates desktop and Start menu shortcuts.
+All 0.10.0 class/subclass builds, crystal synergies, artifacts, farm guidance and saved data are retained. Install this update after closing the old application. Unsaved drafts may need to be recreated.

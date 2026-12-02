@@ -54,11 +54,11 @@ function inferredGoal(text){if(/grenade.*energy|grenade.*charge|grenade.*recharg
 function recommendations(catalog,item,{classType=2,context='solo'}={}){
  if(!functional(item))return [];
  classType=item.kind==='Armor'?item.classType:Number(classType);const ix=index(catalog),key=[item.hash,classType,context].join(':');if(ix.recommendations.has(key))return ix.recommendations.get(key);
- const candidates=[],profileKey=classType+':'+context;
- if(!ix.profileCache.has(profileKey))ix.profileCache.set(profileKey,D.recipes.filter(r=>r.classType===classType&&(context==='pvp'?r.mode==='pvp':r.mode!=='pvp')).map(recipe=>{const d=D.resolve(catalog,recipe);return d.available?{recipe,weapons:B.pairings(catalog,d,[],context).exotics.map(w=>D.normalize(w.item.name))}:null;}).filter(Boolean));
- for(const {recipe,weapons}of ix.profileCache.get(profileKey)){
- const armorMatch=item.kind==='Armor'&&D.normalize(recipe.exotic)===D.normalize(item.name),weaponMatch=item.kind==='Weapon'&&weapons.includes(D.normalize(item.name));
- if(armorMatch||weaponMatch)candidates.push({id:'profile:'+recipe.id,title:recipe.title,element:recipe.element,goal:recipe.goals[0],kind:armorMatch?'curated':'pairing',rank:(recipe.priority?.[context.startsWith('team')?'team':'solo']||80)+(recipe.goals.includes(inferredGoal(effect(item)))?25:0)+(D.normalize(recipe.weapon||'')===D.normalize(item.name)?35:0),why:armorMatch?recipe.why:'Uses '+item.name+' as a supporting weapon for '+recipe.exotic+'. Review the conditions of both effects.',recipeId:recipe.id});
+ const candidates=[],armor=item.kind==='Armor',name=D.normalize(item.name),inferred=inferredGoal(effect(item));
+ const matching=D.recipes.filter(r=>r.classType===classType&&(context==='pvp'?r.mode==='pvp':r.mode!=='pvp')&&(armor?D.normalize(r.exotic)===name:B.matchesWeapon(r,item,context)));
+ for(const recipe of matching){
+ const d=D.resolve(catalog,recipe);if(!d.available)continue;const armorMatch=armor,weaponMatch=!armor;
+ if(armorMatch||weaponMatch)candidates.push({id:'profile:'+recipe.id,title:recipe.title,element:recipe.element,goal:recipe.goals[0],kind:armorMatch?'curated':'pairing',rank:(recipe.priority?.[context.startsWith('team')?'team':'solo']||80)+(recipe.goals.includes(inferred)?25:0)+(D.normalize(recipe.weapon||'')===D.normalize(item.name)?35:0),why:armorMatch?recipe.why:'Uses '+item.name+' as a supporting weapon for '+recipe.exotic+'. Review the conditions of both effects.',recipeId:recipe.id});
  }
  candidates.sort((a,b)=>b.rank-a.rank||a.id.localeCompare(b.id));
  const r=requirements(catalog,item,classType),goal=inferredGoal(r.text);candidates.push({id:'starter',title:item.name+' · '+(D.goals.find(g=>g.id===goal)?.label||'balanced')+' starter',goal,kind:'starter',why:'A proposed loadout anchored to '+item.name+'. Its published effect guides the class, abilities and supporting gear. Check the viability review before using it.'});

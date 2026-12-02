@@ -3,7 +3,7 @@
 Choose how you want to play. Get a build, learn why its parts fit, and work toward its armor and weapons.
 
 ## Install
-[Download the Windows installer](https://github.com/Jayruggs1/Guardian-builder/releases/download/v0.10.0/Lightforge-Setup-0.10.0-x64.exe), or get the portable application from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases).
+[Download the Windows installer](https://github.com/Jayruggs1/Guardian-builder/releases/download/v0.10.1/Lightforge-Setup-0.10.1-x64.exe), or get the portable application from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases).
 The installer creates desktop and Start menu shortcuts. Node.js and Git are not needed. Existing users can update in Settings. Builds, notes, farm targets and recorded inventory are preserved.
 
 ## Start with your Guardian
@@ -29,6 +29,9 @@ Open a saved build's Walkthrough tab for the core Exotic, essential and flexible
 - **Settings:** guidance level, Guardian management, setup replay, updates, optional inventory connection, import/export and backups.
 
 The New Light lesson explains subclasses, Aspects, Fragments, Exotic limits, set thresholds and how to practice a build. Ability tiles open item details. Saving a build does not equip anything in Destiny.
+
+## Responsive Exotic selection
+Selecting or inspecting an Exotic loads its matching directions in a background worker. The picker closes immediately and shows loading or retry feedback. Responses are cached by item, class and activity; late responses cannot replace a newer draft or overwrite edits made while a proposal is preparing.
 
 ## Build around any Exotic
 Every functional Exotic armor and weapon in the bundled catalog has a Build around this action, including older versions. The exact selected item stays in the proposal. Checked curated directions are offered where available; every other Exotic gets a starter proposal based on its published effect and legal class choices. Weapon proposals support all three classes. Exotic class items require Prismatic and a review of the actual owned Spirit roll.

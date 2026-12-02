@@ -3,7 +3,7 @@
 Choose how you want to play. Get a build, learn why its parts fit, and work toward its armor and weapons.
 
 ## Install
-[Download the Windows installer](https://github.com/Jayruggs1/Guardian-builder/releases/download/v0.9.0/Lightforge-Setup-0.9.0-x64.exe), or get the portable application from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases).
+[Download the Windows installer](https://github.com/Jayruggs1/Guardian-builder/releases/download/v0.10.0/Lightforge-Setup-0.10.0-x64.exe), or get the portable application from [Releases](https://github.com/Jayruggs1/Guardian-builder/releases).
 The installer creates desktop and Start menu shortcuts. Node.js and Git are not needed. Existing users can update in Settings. Builds, notes, farm targets and recorded inventory are preserved.
 
 ## Start with your Guardian
@@ -22,7 +22,7 @@ Open a saved build's Walkthrough tab for the core Exotic, essential and flexible
 
 ## Six main pages
 - **Dashboard:** resume your active build, follow one next step and inspect gear targets. Open My builds here to manage saved loadouts.
-- **Build Guide:** choose a class, one of 31 grouped focuses and optionally a second focus. See a checked build, ability icons, stat explanations, weapon perks, play loop and compatible armor target.
+- **Build Guide:** choose a class, one of 31 grouped focuses and optionally a second focus, with the subclass selector directly beside the class and activity controls. See a checked build, ability icons, stat explanations, weapon perks, play loop and compatible armor target.
 - **Create a Build:** start blank or build around any Exotic armor or weapon. Edit equipment, subclass, abilities, perks, mods and artifact choices, then review compatibility before saving.
 - **Equipment:** browse armor sets, Exotic armor, weapons and artifacts. Search weapon names, types, elements or available perks; inspect effects and acquisition guidance; track individual items. The Armor sets tab includes all sets in the bundled manifest for your class. Search names, bonuses or activities; compare recommendations; inspect both set effects, all five class pieces and farming routes.
 - **Farm Plan:** track exact missing pieces, grouped by activity or vendor, with routes and instructions for armor.
@@ -40,8 +40,15 @@ All seven current Artifacts 2.0 choices are available in Equipment. Read every p
 
 Build Guide previews and generated builds include artifact suggestions. Saved plans retain their artifact and perk selections. Artifact effects are excluded from analysis in competitive Glory and Trials. Ownership and unlocks are not checked, and selections must be equipped in Destiny.
 
+## Class and subclass coverage
+Every one of the 18 class/subclass combinations has foundational builds for general playstyles, including Super generation, grenade and melee regeneration, sustain, support, weapon damage and control. Specialized directions take precedence where available. Foundational builds explain their actual armor, ability, weapon and mod conditions; they are not playtested performance rankings.
+
+The guide features Seventh Seraph crystal-detonation builds for Titan, Hunter and Warlock. Each uses four compatible set pieces, an explicit crystal source, Warmind Charge instructions and the Cosmodrome farming route. The Solar detonation does not require a Solar subclass. Stasis Hunter also has a featured Silence and Squall cycle using Star-Eater Scales and Whisper of Bonds orbs.
+
+All 558 class/subclass/focus combinations are audited. If a requested mechanic has no direct checked plan for the selected kit, working alternatives explicitly explain the changed subclass or focus and preserve the chosen class. The app does not claim that every subclass inherently supplies every elemental verb.
+
 ## Armor recommendations
-Armor suggestions use curated relationships between the actual set effects and your selected focus. They account for class, the chosen Exotic slot, relevant elements or weapon types, ownership and farming preference. Patrol and matchmade routes are prioritized by default; raids and dungeons can be included under More options.
+Armor suggestions use curated relationships between the actual set effects and your selected focus. Selected abilities, armor intrinsics and chosen weapon perks can provide cross-element matches, so a set is not excluded solely because its usual subclass differs. These matches require both a recognized current effect source and the matching published set effect; an unselected perk in a weapon pool does not count. They account for class, the chosen Exotic slot, relevant elements or weapon types, ownership and farming preference. Patrol and matchmade routes are prioritized by default; raids and dungeons can be included under More options.
 
 The Build Guide shows the full published descriptions of both set bonuses, including their activation conditions. Labels distinguish bonuses included in your target from those needing more matching pieces, so you can compare two pieces with four before saving.
 
@@ -79,6 +86,7 @@ npm run sync:data
 npm run cache:icons
 node scripts/verify-directions.cjs
 node scripts/verify-exotics.cjs
+node scripts/verify-coverage.cjs
 npm run smoke
 npm run dist
 ```

@@ -1,11 +1,15 @@
-Lightforge 0.9.0: Build around any Exotic, create builds and plan artifacts
+Lightforge 0.10.0: Every class, every subclass, and crystal-set synergies
 
-Every Exotic armor and weapon card now offers Build around this. Keep the exact selected Exotic and get a complete starter loadout with compatible class choices. Checked curated directions appear when available. Generic proposals explain their inputs and are labeled for review rather than presented as playtested builds.
+All 18 class/subclass combinations now have foundational build directions for general playstyles, including Super generation, grenades, melee, sustain, support, weapon damage, ammo management and control. Natural elemental goals select concrete ability and fragment sources. Specialized directions remain prioritized where available. Unsupported combinations offer working alternatives that explain what changes, preserving your class.
 
-Create a Build is a dedicated page for blank drafts, proposals and saved-build edits. Choose equipment, subclass, abilities, aspects, fragments, perks and armor mods. Fill missing slots preserves selected gear. The viability review flags illegal equipment, incompatible required abilities, socket conflicts and conditional triggers. It provides a compatibility assessment, not a measured damage or endgame rating. Exotic class-item Spirit rolls require confirmation.
+Armor recommendations also check selected ability and weapon-perk sources for cross-element matches. For example, an actually selected Voltshot roll can support a Jolt set on another subclass. Unselected perk alternatives and changed effect text do not count as evidence.
 
-All seven current artifacts now have full perk descriptions, build-based suggestions and an editable seven-slot plan. Suggestions appear in Build Guide, Create a Build, Equipment and saved builds. Actual socket pools and duplicate-perk checks apply. Competitive Glory and Trials exclude artifact effects from analysis. Account unlocks are not inferred.
+Seventh Seraph is now recognized as a Stasis crystal synergy. Featured Titan, Hunter and Warlock builds include a real crystal source, four compatible set pieces, Warmind Charge instructions and the Cosmodrome farming route. Two pieces grant the charge effect; four provide the Solar damage-and-healing detonation. A Solar subclass is not required.
 
-The dashboard, corner avatar, armor-set effects, farming guidance, recommended Exotic weapons and Glass Rook Digital website credit remain. Existing builds, notes, Guardian profiles, inventory, farm targets and checklist progress are preserved. Updating does not automatically activate a new build.
+Stasis Hunter Super generation now includes a featured Silence and Squall build using Star-Eater Scales, Whisper of Bonds orb generation, orb mods and qualifying pickups. It does not promise an infinite Super loop or fixed cooldown.
+
+The subclass selector is directly visible in Build Guide. Required weapon elements, selected weapon perks, Super-energy mods and featured set thresholds are checked in build generation and viability review. Generated builds include a Primary-ammo option when a flexible slot allows it. Mod suggestions diversify selected effects instead of filling every slot with the same first choice.
+
+CI audits all 558 class/subclass/focus combinations alongside the Exotic and armor-set checks. Recommendations assess compatibility and published effect conditions; they do not measure damage, uptime or endgame performance. Existing builds, notes, profiles, inventory, farming targets and artifact plans are preserved.
 
 Update in Settings or install this version. The Windows installer creates desktop and Start menu shortcuts.

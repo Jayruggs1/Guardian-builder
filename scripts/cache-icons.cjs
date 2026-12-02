@@ -5,6 +5,7 @@ const fs=require('node:fs/promises'),path=require('node:path'),D=require('../dir
  for(const r of D.recipes){const d=D.resolve(c,r);if(!d.available)continue;add(d.subclass);for(const h of Object.values(d.abilities))add(c.references.find(i=>i.hash===h));for(const w of D.weaponSuggestions(c,d,[],2))add(w.item);for(const context of ['solo','team'])for(const w of B.pairings(c,d,[],context).exotics)add(w.item);}
  try{const audit=JSON.parse(await fs.readFile(path.join(__dirname,'../exotic-audit.json'),'utf8'));const byHash=new Map([...c.items,...c.references].map(i=>[i.hash,i]));for(const row of audit.rows||[])for(const h of [...(row.equipment||[]),...(row.abilities||[])])add(byHash.get(h));}catch{}
  for(const artifact of c.artifacts||[]){add(artifact);for(const perk of artifact.perks)add(perk);}
+ try{const audit=JSON.parse(await fs.readFile(path.join(__dirname,'../coverage-audit.json'),'utf8'));for(const row of audit.rows||[]){const r=D.recipes.find(r=>r.id===row.recipe);if(r){const d=D.resolve(c,r);for(const h of Object.values(d.abilities))add(c.references.find(i=>i.hash===h));}}}catch{}
  const folder=path.join(__dirname,'../assets/icons');await fs.mkdir(folder,{recursive:true});
  const pending=[...icons].slice(0,process.argv.includes('--sample')?3:Infinity);let ok=0,failed=0;
  async function worker(){

@@ -25,6 +25,8 @@ jobs:
         run: npm run sync:data
         env:
           BUNGIE_API_KEY: ${{ secrets.BUNGIE_API_KEY }}
+      - name: Verify all class, subclass and focus combinations
+        run: node scripts/verify-coverage.cjs
       - name: Verify build proposals for every Exotic and class
         run: node scripts/verify-exotics.cjs
       - name: Cache core gear and subclass icons for offline use
@@ -82,6 +84,7 @@ jobs:
             package-lock.json
             direction-audit.json
             exotic-audit.json
+            coverage-audit.json
       - name: Publish tested preview
         shell: pwsh
         env:

@@ -11,3 +11,8 @@ ui-check.cjs
 *.sqlite-*
 account.bin
 configuration.bin
+
+/assets/icons/
+/coverage-audit.json
+/exotic-audit.json
+/direction-audit.json

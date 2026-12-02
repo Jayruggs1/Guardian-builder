@@ -1,6 +1,6 @@
 {
   "name": "lightforge",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Local Destiny 2 equipment intelligence and build workbench",
   "author": "Glass Rook Digital",
   "main": "main.cjs",
@@ -63,7 +63,8 @@
       "forge-view.js",
       "artifact-catalog.cjs",
       "artifacts.js",
-      "artifact-view.js"
+      "artifact-view.js",
+      "coverage-profiles.js"
     ],
     "publish": [
       {

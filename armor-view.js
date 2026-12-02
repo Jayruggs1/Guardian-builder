@@ -28,14 +28,15 @@ function card(set,ctx,options={}){
  return box;
 }
 function recommended(container,direction,settings,ctx){
- const weapon=ctx.D.weaponSuggestions(ctx.catalog,direction,ctx.state.inventory,100).find(w=>w.item.tier==='Legendary')?.item;
- const recommendations=ctx.A.recommend(ctx.catalog,{...settings,recipe:direction.recipe,weapon,limit:3},ctx.state.inventory);
+ const target=ctx.D.weaponTarget(ctx.catalog,direction,ctx.state.inventory),weapon=target?.item;
+ const recommendations=ctx.A.recommend(ctx.catalog,{...settings,recipe:direction.recipe,abilities:direction.abilities,exotic:direction.armor,weapon,weaponPerks:target?.perks||[],limit:3},ctx.state.inventory);
  const all=ctx.A.list(ctx.catalog,settings.classType,ctx.state.inventory);
  let selected=all.find(s=>s.hash===Number(settings.armorSetHash));
  if(!selected)selected=recommendations[0];if(!selected){container.append(ctx.empty('No checked armor match for these preferences. Browse Armor sets to compare the available bonuses.'),ctx.button('Browse armor sets',()=>ctx.browseSets()));return null;}
  const count=Number(settings.armorPieces)||selected.recommendedPieces||recommendations.find(r=>r.hash===selected.hash)?.recommendedPieces||4;
  let plan;try{plan=ctx.A.plan(ctx.catalog,selected.hash,settings.classType,count,direction.armor,ctx.state.inventory);}catch(e){container.append(ctx.notice(e.message));return null;}
  const box=ctx.el('section',null,'armor-recommendation');
+ if(direction.recipe.preferredSet)box.append(ctx.notice('This featured loop requires four '+direction.recipe.preferredSet+' pieces for its detonation.'));
  box.append(ctx.append(ctx.el('div',null,'section-head'),ctx.el('h3','Armor to work toward'),ctx.button('Browse all sets',()=>ctx.browseSets(),'ghost')));
  const choices=[...recommendations];if(!choices.some(s=>s.hash===selected.hash))choices.unshift(selected);
  box.append(ctx.field('Armor set target',ctx.select(choices.map(s=>[s.hash,s.name]),selected.hash,v=>ctx.change('armorSetHash',Number(v)))),ctx.field('Set size',ctx.select([[2,'2 matching pieces · first bonus'],[4,'4 matching pieces · both bonuses']],count,v=>ctx.change('armorPieces',Number(v)))));
@@ -44,7 +45,7 @@ function recommended(container,direction,settings,ctx){
  const included=bonus.required<=count,block=ctx.el('section',null,'set-bonus-detail'+(included?' planned':' unplanned'));
  block.append(ctx.append(ctx.el('div',null,'set-bonus-heading'),ctx.el('strong',bonus.required+' pieces · '+bonus.name),ctx.chip(included?'Included in target':'Requires '+bonus.required+' matching pieces')),ctx.el('p',bonus.description||'The effect description is unavailable in these definitions. Inspect the set in game before choosing it.','set-bonus-description'));box.append(block);
  }
- if(selected.profile?.condition)box.append(ctx.append(ctx.el('p',null,'set-build-condition'),ctx.el('strong','Build condition: '),document.createTextNode(selected.profile.condition)));
+ if(selected.condition||selected.profile?.condition)box.append(ctx.append(ctx.el('p',null,'set-build-condition'),ctx.el('strong','Build condition: '),document.createTextNode(selected.condition||selected.profile.condition)));
 
  box.append(ctx.el('p','Get it: '+plan.farm.route,'gold-text'),ctx.button('How to farm this set',()=>detail(selected,ctx,{classType:settings.classType,exotic:direction.armor})));
  container.append(box);return plan;
@@ -64,8 +65,8 @@ function render(container,ctx){
  const match=s=>(!query||[s.name,s.farm.activity,...s.bonuses.map(b=>b.name+' '+b.description)].join(' ').toLowerCase().includes(query))&&(filters.source==='all'||filters.source==='easy'&&!['Raid','Dungeon','Trials','Iron Banner','Crucible'].includes(s.farm.type)||filters.source==='team'&&['Raid','Dungeon'].includes(s.farm.type)||filters.source==='pvp'&&['Crucible','Trials','Iron Banner'].includes(s.farm.type));
  let direction;
  try{direction=ctx.D.recommend(ctx.catalog,{classType:filters.classType,goal:filters.goal,context:filters.goal==='pvp'?'pvp':'solo'}).directions[0];}catch{}
- const weapon=direction&&ctx.D.weaponSuggestions(ctx.catalog,direction,ctx.state.inventory,100).find(w=>w.item.tier==='Legendary')?.item;
- const recs=ctx.A.recommend(ctx.catalog,{classType:filters.classType,goal:filters.goal,recipe:direction?.recipe,weapon,limit:3},ctx.state.inventory).filter(match);
+ const target=direction&&ctx.D.weaponTarget(ctx.catalog,direction,ctx.state.inventory),weapon=target?.item;
+ const recs=ctx.A.recommend(ctx.catalog,{classType:filters.classType,goal:filters.goal,recipe:direction?.recipe,abilities:direction?.abilities,exotic:direction?.armor,weapon,weaponPerks:target?.perks||[],limit:3},ctx.state.inventory).filter(match);
  if(recs.length&&!query){results.append(ctx.el('h2','Recommended for your focus'));const grid=ctx.el('div',null,'armor-grid');for(const s of recs)grid.append(card(s,ctx,{classType:filters.classType,exotic:direction?.armor}));results.append(grid);}
  const filtered=rows.filter(match);results.append(ctx.el('h2','Armor sets · '+filtered.length));
  const grid=ctx.el('div',null,'armor-grid');for(const set of filtered.slice(0,count))grid.append(card(set,ctx,{classType:filters.classType,exotic:direction?.armor}));results.append(grid);

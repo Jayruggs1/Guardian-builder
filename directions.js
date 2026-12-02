@@ -941,7 +941,9 @@ function resolve(catalog,recipe,inventory=[]){
  else if(armor.classType!==recipe.classType)problems.push('Exotic armor class mismatch');
  else if(!new RegExp(recipe.guard,'i').test(intrinsic(armor)))problems.push('The current exotic description no longer supports this checked direction.');
  if(!subclass)problems.push(recipe.element+' subclass definition missing for this class');
+ if(recipe.preferredSet){const set=(catalog.sets||[]).find(s=>s.name===recipe.preferredSet),text=(set?.bonuses||[]).map(b=>b.description).join(' ');if(!/warmind charges/i.test(text)||!/stasis crystals/i.test(text))problems.push('The current set effects do not support this crystal-detonation direction.');}
  const bound=bindAbilities(catalog,subclass,recipe.required,recipe.optional);
+ if((recipe.weaponDamage||recipe.requiredWeaponPerksAny)&&!weaponSuggestions(catalog,{recipe},inventory,100).some(w=>w.item.tier==='Legendary'))problems.push('No weapon definition satisfies this build’s required element or perk.');
  problems.push(...bound.missing.map(n=>'Required ability unavailable: '+n));
  return {recipe,armor,subclass,...bound,problems,available:problems.length===0};
 }
@@ -970,7 +972,12 @@ function recommend(catalog,options={},inventory=[]){
  eligible.push({...resolved,ownedAnchor:!!ownedAnchor,rankingWeight,reason,context,goal,secondary,secondaryCovered,ownership,evidence:'Curated direction checked against official manifest definitions',verified:catalog.updated||null,manifest:catalog.version||null});
  }
  eligible.sort((a,b)=>Number(b.secondaryCovered)-Number(a.secondaryCovered)||b.rankingWeight-a.rankingWeight||a.recipe.id.localeCompare(b.recipe.id));
- return {directions:eligible,blocked,inventoryKnown:inventory.length>0,secondaryMatched:eligible.some(d=>d.secondaryCovered),options:{classType,goal,secondary,context,ownership,element}};
+ const alternatives=[];
+ if(!eligible.length&&!options.exactOnly){
+ const requests=[];if(element)requests.push({...options,element:'',exactOnly:true});if(goal!=='balanced'&&goal!=='pvp')requests.push({...options,goal:'balanced',secondary:'',exactOnly:true});
+ const seen=new Set();for(const request of requests)for(const d of recommend(catalog,request,inventory).directions.slice(0,2))if(!seen.has(d.recipe.id)){seen.add(d.recipe.id);alternatives.push({...d,alternativeOptions:{...options,goal:d.goal,secondary:'',element:d.recipe.element,directionId:d.recipe.id},difference:d.goal===goal?'Keeps your focus; uses '+d.recipe.element+'.':'Keeps '+(element||'your class')+'; uses '+goals.find(g=>g.id===d.goal).label.toLowerCase()+'.'});}
+ }
+ return {directions:eligible,alternatives,blocked,inventoryKnown:inventory.length>0,secondaryMatched:eligible.some(d=>d.secondaryCovered),options:{classType,goal,secondary,context,ownership,element}};
 }
 function supportedGoals(classType){return goals.filter(g=>recipes.some(r=>r.classType===Number(classType)&&r.goals.includes(g.id)));}
 function targetRoll(item,perks,objective){
@@ -987,6 +994,8 @@ function weaponSuggestions(catalog,direction,inventory=[],limit=8){
  const result=[],wanted=new Set(recipe.perks.map(normalize));
  for(const item of catalog.items){
  if(item.kind!=='Weapon'||!['Legendary','Exotic'].includes(item.tier))continue;
+ if(recipe.weaponDamage&&item.damage!==recipe.weaponDamage)continue;
+ if(recipe.requiredWeaponPerksAny&&!I.entries(item).some(s=>s.options.some(p=>recipe.requiredWeaponPerksAny.some(n=>normalize(n)===normalize(p.name)))))continue;
  const matches=[...new Set(I.entries(item).flatMap(s=>s.options.filter(p=>wanted.has(normalize(p.name))).map(p=>p.name)))];
  const named=recipe.weapon&&normalize(item.name)===normalize(recipe.weapon);
  if(recipe.weaponTypes&&!recipe.weaponTypes.some(t=>normalize(item.type).includes(normalize(t))))continue;
@@ -999,19 +1008,24 @@ function weaponSuggestions(catalog,direction,inventory=[],limit=8){
  }
  const seen=new Set();return cache.get(recipe.cacheKey||recipe.id).map(w=>({...w,owned:owned.has(w.item.hash),value:w.value+(owned.has(w.item.hash)?20:0)})).sort((a,b)=>b.value-a.value||a.item.hash-b.item.hash).filter(w=>{const key=[normalize(w.item.name),normalize(w.item.type),w.item.damage,w.item.bucketHash].join(':');if(seen.has(key))return false;seen.add(key);return true;}).slice(0,limit);
 }
+function weaponTarget(catalog,direction,inventory=[]){
+ const candidates=weaponSuggestions(catalog,direction,inventory,100).filter(w=>w.item.tier==='Legendary'),w=candidates.find(w=>w.item.ammo===1)||candidates[0];if(!w)return null;
+ const instance=inventory.find(i=>i.hash===w.item.hash),objective=goals.find(g=>g.id===direction.goal)?.objective||'Balanced';return {...w,instance,perks:instance?.perks||targetRoll(w.item,direction.recipe.perks,objective)};
+}
 function armorPlan(catalog,direction,options={},inventory=[]){
  if(options.armorSetHash==='none')return null;
- const weapon=weaponSuggestions(catalog,direction,inventory,100).find(w=>w.item.tier==='Legendary')?.item;
- const rec=A.recommend(catalog,{...options,farmAccess:options.farmAccess||'easy',classType:direction.recipe.classType,goal:options.goal||direction.goal||direction.recipe.goals[0],recipe:direction.recipe,weapon},inventory)[0];
- const hash=options.armorSetHash||rec?.hash;if(!hash)return null;
+ const target=weaponTarget(catalog,{...direction,goal:options.goal||direction.goal||direction.recipe.goals[0]},inventory),weapon=target?.item;
+ const rec=A.recommend(catalog,{...options,farmAccess:options.farmAccess||'easy',classType:direction.recipe.classType,goal:options.goal||direction.goal||direction.recipe.goals[0],recipe:direction.recipe,abilities:direction.abilities,exotic:direction.armor,weapon,weaponPerks:target?.perks||[]},inventory)[0];
+ const preferred=(catalog.sets||[]).find(s=>s.name===direction.recipe.preferredSet);
+ const hash=options.armorSetHash||preferred?.hash||rec?.hash;if(!hash)return null;
  return A.plan(catalog,hash,direction.recipe.classType,Number(options.armorPieces)||rec?.recommendedPieces||4,direction.armor,inventory);
 }
 function wishlistTargets(catalog,direction,inventory=[],options={}){
  const owned=new Set(inventory.map(i=>i.hash)),targets=[];
  if(!direction.armor)return targets;
  if(!owned.has(direction.armor.hash))targets.push({hash:direction.armor.hash,name:direction.armor.name,source:direction.armor.source||'Source unknown',priority:1,reason:'Core exotic for '+direction.recipe.title,roll:[],farm:A.itemFarm(catalog,direction.armor)});
- const suggestion=weaponSuggestions(catalog,direction,inventory,20).find(s=>s.item.tier==='Legendary'&&!owned.has(s.item.hash));
- if(suggestion)targets.push({hash:suggestion.item.hash,name:suggestion.item.name,source:suggestion.item.source||'Source unknown',priority:2,reason:'Optional supporting weapon: '+suggestion.reason,roll:targetRoll(suggestion.item,direction.recipe.perks,goals.find(g=>g.id===direction.goal)?.objective)});
+ const target=weaponTarget(catalog,direction,inventory),suggestion=target&&!owned.has(target.item.hash)?target:null;
+ if(suggestion)targets.push({hash:suggestion.item.hash,name:suggestion.item.name,source:suggestion.item.source||'Source unknown',priority:2,reason:'Optional supporting weapon: '+suggestion.reason,roll:suggestion.perks});
  const setPlan=armorPlan(catalog,direction,options,inventory);if(setPlan)targets.push(...A.targets(catalog,setPlan,inventory));
  return targets;
 }
@@ -1029,26 +1043,41 @@ function makeBuild(catalog,recipeId,options={},inventory=[]){
  if(options.ownership==='owned'&&!anchorInstance)throw Error('The required exotic is not in your recorded inventory');
  const seed=I.newBuild();Object.assign(seed,{name:recipe.title,classType:recipe.classType,objective:goals.find(g=>g.id===goal).objective,subclassHash:direction.subclass.hash,abilities:direction.abilities,priorities:recipe.stats,equipment:[{hash:direction.armor.hash,instanceId:anchorInstance?.instanceId,perks:[],locked:true,reason:recipe.why}],activity:goal==='pvp'?'Crucible':options.context?.startsWith('team')?'General PvE':'Solo PvE',difficulty:options.context?.endsWith('endgame')?'Master':'Standard',ownedOnly,ownedPreferred,guide:{id:recipe.id,goal,secondary:options.secondary||'',title:recipe.title,element:recipe.element,exotic:recipe.exotic,steps:recipe.steps,cautions:recipe.cautions,required:recipe.required,optional:recipe.optional,unassigned:direction.unassigned,manifest:catalog.version,verified:catalog.updated,evidence:'Curated direction with official socket checks'},notes:recipe.why+'\n\nGameplay loop:\n'+recipe.steps.map((s,i)=>(i+1)+'. '+s).join('\n')});
  Object.assign(seed,I.configuredAbilities(seed,catalog));
- const suggestions=weaponSuggestions(catalog,{...direction,goal},inventory,100);
- const weapon=suggestions.find(s=>(!ownedOnly||s.owned)&&s.item.tier==='Legendary');
- if(recipe.weaponTypes&&!weapon)throw Error('No compatible '+recipe.weaponTypes.join(' / ')+' definition is available for this direction');
- if(weapon){const instance=inventory.find(i=>i.hash===weapon.item.hash);seed.equipment.push({hash:weapon.item.hash,instanceId:instance?.instanceId,perks:instance?.perks||targetRoll(weapon.item,recipe.perks,seed.objective),locked:true,reason:weapon.reason});}
+ const weapon=weaponTarget(catalog,{...direction,goal},inventory);
+ if((recipe.weaponTypes||recipe.weaponDamage||recipe.requiredWeaponPerksAny)&&!weapon)throw Error('No compatible '+(recipe.weaponTypes?.join(' / ')||recipe.weaponDamage||'required-perk')+' definition is available for this direction');
+ if(weapon){const instance=weapon.instance;seed.equipment.push({hash:weapon.item.hash,instanceId:instance?.instanceId,perks:weapon.perks,locked:true,reason:weapon.reason});}
  const setPlan=armorPlan(catalog,direction,{...options,goal},inventory);
  if(setPlan){seed.equipment.push(...A.entriesForPlan(catalog,setPlan,inventory,seed.priorities));seed.armorPlan={setHash:setPlan.setHash,name:setPlan.name,count:setPlan.count};}
  const generated=I.generate(catalog,seed,{ownedOnly,ownedPreferred,inventory,alternatives:1})[0];
  if(!generated)throw Error('No legal loadout can be built for this direction with the selected inventory constraints');
  generated.name=recipe.title;
+ const byHash=new Map(catalog.items.map(i=>[i.hash,i]));
+ if(!generated.equipment.some(e=>byHash.get(e.hash)?.kind==='Weapon'&&byHash.get(e.hash).ammo===1)){
+ const flexible=generated.equipment.find(e=>!e.locked&&byHash.get(e.hash)?.kind==='Weapon'&&I.slot(byHash.get(e.hash))!==I.slots[2]);
+ const primary=flexible&&catalog.items.filter(i=>i.kind==='Weapon'&&i.tier==='Legendary'&&i.ammo===1&&I.slot(i)===I.slot(byHash.get(flexible.hash))).sort((a,b)=>Number(b.damage===recipe.element)-Number(a.damage===recipe.element)||a.hash-b.hash)[0];
+ if(primary)Object.assign(flexible,{hash:primary.hash,perks:targetRoll(primary,recipe.perks,seed.objective),reason:'Primary-ammo option for sustained play between ability uses.'});
+ }
+
  // Remaining weapons are flexible slots. Tailor their legal socket choices to
  // the guide without replacing actual owned-instance perks.
  for(const e of generated.equipment){const item=catalog.items.find(i=>i.hash===e.hash);if(item?.kind==='Weapon'&&!e.instanceId)e.perks=targetRoll(item,recipe.perks,seed.objective);}
  // Add only explicitly suggested mods, respecting the selected item's actual pool.
- for(const e of generated.equipment){const item=catalog.items.find(i=>i.hash===e.hash);if(item?.kind!=='Armor')continue;let energy=0;
- for(const socket of I.entries(item)){const p=socket.options.filter(p=>recipe.mods?.some(n=>normalize(n)===normalize(p.name))&&p.energyCost>0&&p.energyCost+energy<=10).sort((a,b)=>recipe.mods.findIndex(n=>normalize(n)===normalize(a.name))-recipe.mods.findIndex(n=>normalize(n)===normalize(b.name))||a.hash-b.hash)[0];if(p){generated.mods.push({itemHash:item.hash,socket:socket.index,hash:p.hash});energy+=p.energyCost;}}
+ for(const e of generated.equipment){const item=catalog.items.find(i=>i.hash===e.hash);if(item?.kind!=='Armor')continue;let energy=0;const usedMods=new Set();
+ for(const socket of I.entries(item)){const p=socket.options.filter(p=>recipe.mods?.some(n=>normalize(n)===normalize(p.name))&&p.energyCost>0&&p.energyCost+energy<=10).sort((a,b)=>Number(usedMods.has(normalize(a.name)))-Number(usedMods.has(normalize(b.name)))||Number(recipe.requiredModsAny?.includes(b.name))-Number(recipe.requiredModsAny?.includes(a.name))||recipe.mods.findIndex(n=>normalize(n)===normalize(a.name))-recipe.mods.findIndex(n=>normalize(n)===normalize(b.name))||a.hash-b.hash)[0];if(p){generated.mods.push({itemHash:item.hash,socket:socket.index,hash:p.hash});energy+=p.energyCost;usedMods.add(normalize(p.name));}}
  }
+ const requirements=checkRequirements(catalog,generated,recipe);if(requirements.length)throw Error(requirements.join(' '));
  const warnings=I.validate(generated,catalog);if(warnings.length)throw Error('Generated direction failed validation: '+warnings.join(' '));
  return generated;
 }
-const api={targetRoll,armorPlan,goals,recipes,supportedGoals,recipeForGoal,normalize,intrinsic,resolve,recommend,makeBuild,weaponSuggestions,wishlistTargets,bindAbilities,fragmentCapacity};
+function checkRequirements(catalog,build,recipe){
+ const errors=[],byHash=new Map(catalog.items.map(i=>[i.hash,i])),mods=build.mods||[];
+ if(recipe.weaponDamage&&!build.equipment.some(e=>byHash.get(e.hash)?.kind==='Weapon'&&byHash.get(e.hash).damage===recipe.weaponDamage))errors.push('Equip a '+recipe.weaponDamage+' weapon for '+recipe.exotic+'.');
+ if(recipe.requiredWeaponPerksAny&&!build.equipment.some(e=>{const i=byHash.get(e.hash);return i?.kind==='Weapon'&&(e.perks||[]).some(p=>I.entries(i).find(s=>s.index===p.socket)?.options.some(o=>o.hash===p.hash&&recipe.requiredWeaponPerksAny.some(n=>normalize(n)===normalize(o.name))));}))errors.push('Equip a weapon rolled with '+recipe.requiredWeaponPerksAny.join(' / ')+'.');
+ if(recipe.requiredModsAny&&!mods.some(m=>{const i=byHash.get(m.itemHash),p=i&&I.entries(i).find(s=>s.index===m.socket)?.options.find(p=>p.hash===m.hash);return p&&recipe.requiredModsAny.includes(p.name);} ))errors.push('Equip one of the listed Super-energy mods: '+recipe.requiredModsAny.join(' / ')+'.');
+ if(recipe.preferredSet){const set=(catalog.sets||[]).find(s=>s.name===recipe.preferredSet);if(!set||!A.active(catalog,build).some(s=>s.set.hash===set.hash&&s.count>=4))errors.push('This crystal-detonation build needs four '+recipe.preferredSet+' pieces.');}
+ return errors;
+}
+const api={weaponTarget,checkRequirements,targetRoll,armorPlan,goals,recipes,supportedGoals,recipeForGoal,normalize,intrinsic,resolve,recommend,makeBuild,weaponSuggestions,wishlistTargets,bindAbilities,fragmentCapacity};
 if(typeof module!=='undefined')module.exports=api;else root.Directions=api;
 })(globalThis);
 

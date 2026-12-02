@@ -29,7 +29,7 @@ function render(container,build,ctx,{mode='edit'}={}){
 }
 function preview(catalog,direction,settings,inventory=[]){
  const I=root.Intelligence,D=root.Directions,b=I.newBuild();b.name=direction.recipe.title;b.guide={id:direction.recipe.id,goal:settings.goal};b.classType=direction.recipe.classType;b.objective=D.goals.find(g=>g.id===settings.goal)?.objective||'Balanced';b.subclassHash=direction.subclass.hash;b.abilities=direction.abilities;b.equipment=[{hash:direction.armor.hash,perks:[]}];
- const w=D.weaponSuggestions(catalog,direction,inventory,100).find(w=>w.item.tier==='Legendary');if(w)b.equipment.push({hash:w.item.hash,perks:D.targetRoll(w.item,direction.recipe.perks,b.objective)});b.activity=settings.context==='pvp'?'Crucible':settings.context?.startsWith('team')?'General PvE':'Solo PvE';return A.assign(catalog,b,{artifactHash:settings.artifactHash});
+ const w=D.weaponTarget(catalog,direction,inventory);if(w)b.equipment.push({hash:w.item.hash,perks:w.perks});b.activity=settings.context==='pvp'?'Crucible':settings.context?.startsWith('team')?'General PvE':'Solo PvE';return A.assign(catalog,b,{artifactHash:settings.artifactHash});
 }
 function browser(container,ctx){
  const {el,append,button}=ctx;let base=ctx.ui.artifactCompareBuildId===undefined?root.Guardian.activeBuild(ctx.state):ctx.state.builds.find(b=>b.id===ctx.ui.artifactCompareBuildId),description;

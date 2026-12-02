@@ -11,7 +11,7 @@ function render(container,ctx){
  for(const goal of D.goals){
  if(secondary&&(goal.id===settings.goal||goal.id==='pvp'))continue;
  if(!groups.has(goal.group)){const group=el('optgroup');group.label=goal.group;groups.set(goal.group,group);control.append(group);}
- const option=new Option(goal.label+(supported.has(goal.id)?'':' (no checked plan for this class)'),goal.id);option.disabled=!supported.has(goal.id);groups.get(goal.group).append(option);
+ const option=new Option(goal.label+(supported.has(goal.id)?'':' (view alternatives)'),goal.id);groups.get(goal.group).append(option);
  }
  control.value=value;control.onchange=()=>change(secondary?'secondary':'goal',control.value);return control;
  };
@@ -23,10 +23,9 @@ function render(container,ctx){
  if(!['directionId','artifactHash'].includes(key))delete settings.directionId;state.settings.guide={...settings};Guardian.savePreferences(state,settings);persist();ctx.rerender();};
  const controls=el('div',null,'guide-controls');
  controls.append(field('Guardian class',select([[2,'Warlock'],[0,'Titan'],[1,'Hunter']],settings.classType,v=>change('classType',Number(v)))),
- field('Where will you play?',select([['solo','Solo PvE'],['team','Fireteam PvE'],['solo-endgame','Harder solo PvE'],['team-endgame','Harder fireteam PvE'],['pvp','Crucible / PvP']],settings.context,v=>change('context',v))));
- const options=el('details',null,'guide-options');options.open=!!ctx.ui.guideOptions;options.ontoggle=()=>ctx.ui.guideOptions=options.open;
- options.append(el('summary','More options'),field('Armor farming preference',select([['easy','Patrol & matchmade farms'],['all','Include raids & dungeons']],settings.farmAccess,v=>change('farmAccess',v))),field('Secondary focus',focusSelect(settings.secondary,true)),field('Equipment preference',select([['all','Any gear'],['prefer','Prefer exotics I own'],['owned','Only exotics I own']],settings.ownership,v=>change('ownership',v))),
- field('Subclass preference',select([['','Choose for me'],['Solar','Solar'],['Void','Void'],['Arc','Arc'],['Stasis','Stasis'],['Strand','Strand'],['Prismatic','Prismatic']],settings.element,v=>change('element',v))));
+ field('Where will you play?',select([['solo','Solo PvE'],['team','Fireteam PvE'],['solo-endgame','Harder solo PvE'],['team-endgame','Harder fireteam PvE'],['pvp','Crucible / PvP']],settings.context,v=>change('context',v))),field('Subclass preference',select([['','Choose for me'],['Solar','Solar'],['Void','Void'],['Arc','Arc'],['Stasis','Stasis'],['Strand','Strand'],['Prismatic','Prismatic']],settings.element,v=>change('element',v))));
+ const options=el('details',null,'guide-options');options.open=!!ctx.ui.guideOptions;options.ontoggle=()=>{if(options.isConnected)ctx.ui.guideOptions=options.open;};
+ options.append(el('summary','More options'),field('Armor farming preference',select([['easy','Patrol & matchmade farms'],['all','Include raids & dungeons']],settings.farmAccess,v=>change('farmAccess',v))),field('Secondary focus',focusSelect(settings.secondary,true)),field('Equipment preference',select([['all','Any gear'],['prefer','Prefer exotics I own'],['owned','Only exotics I own']],settings.ownership,v=>change('ownership',v))));
  if(catalog.artifacts?.length)options.append(field('Artifact preference',select([['','Recommend for this build'],...catalog.artifacts.map(a=>[a.hash,a.name])],settings.artifactHash||'',v=>change('artifactHash',Number(v)||null))));
  controls.append(options);container.append(controls);
  const goals=el('div',null,'guide-focus');
@@ -38,8 +37,13 @@ function render(container,ctx){
  if(settings.ownership==='owned'){container.append(button('Show directions to pursue',()=>change('ownership','all'),'primary'));return;}
  }
  const result=D.recommend(catalog,settings,state.inventory);
+ const featured=D.recipes.filter(r=>r.classType===Number(settings.classType)&&(r.featured==='crystals'||r.id==='foundation-1-stasis-super')&&(!settings.element||r.element===settings.element)).map(r=>D.resolve(catalog,r,state.inventory)).filter(d=>d.available&&(settings.ownership!=='owned'||state.inventory.some(i=>i.hash===d.armor.hash)));
+ if(featured.length){const grid=el('section',null,'featured-builds');grid.append(el('h2','Builds to try'));const cards=el('div',null,'featured-build-grid');for(const d of featured){const b=button('',()=>{Object.assign(settings,{goal:d.recipe.goals[0],element:d.recipe.element,directionId:d.recipe.id,context:settings.context==='pvp'?'solo':settings.context,armorSetHash:undefined,armorPieces:undefined});change('directionId',d.recipe.id);},'featured-build');b.append(image(d.armor),append(el('span'),el('strong',d.recipe.title),el('small',d.recipe.featured==='crystals'?'PvE · four-piece armor synergy · Cosmodrome farm':'PvE · Stasis Hunter · orb-driven Super recovery')));cards.append(b);}grid.append(cards);container.append(grid);}
+
  if(!result.directions.length){
- container.append(empty(settings.element?'No checked build matches this subclass.':'No checked build matches these preferences.'));
+ container.append(notice('No direct '+(D.goals.find(g=>g.id===settings.goal)?.label||'focus')+' plan matches '+(settings.element||'these preferences')+' in the current definitions. The working alternatives below explain what changes.'));
+ if(result.alternatives.length){const box=el('section',null,'working-alternatives');box.append(el('h2','Working alternatives'));for(const d of result.alternatives){const card=panel();card.append(el('h3',d.recipe.title),el('p',d.difference),el('p',d.recipe.summary),button('View this build',()=>{Object.assign(settings,d.alternativeOptions);change('directionId',d.recipe.id);},'primary'));box.append(card);}container.append(box);}
+
  if(settings.element)container.append(button('Recommend a subclass for me',()=>change('element',''),'primary'));
  if(settings.ownership==='owned')container.append(button('Show directions to farm',()=>change('ownership','all')));
  if(result.blocked.length){const why=el('details');why.append(el('summary','Why?'));for(const d of result.blocked)why.append(el('p',d.recipe.title+': '+d.problems.join(' ')));container.append(why);}return;
@@ -51,7 +55,7 @@ function render(container,ctx){
  card.append(append(el('div',null,'direction-title'),image(armor,'detail-icon'),append(el('div'),el('h2',recipe.title),el('p',recipe.element+' · '+armor.name,'gold-text'))));
  card.dataset.element=recipe.element.toLowerCase();
  card.append(append(el('div',null,'row build-tags'),chip(['Titan','Hunter','Warlock'][settings.classType]),chip(recipe.element),chip(D.goals.find(g=>g.id===settings.goal).label)));
- card.append(el('p',recipe.summary,'direction-summary'));
+ card.append(el('p',recipe.summary,'direction-summary'));if(recipe.foundation)card.append(el('small','Foundational build · legal equipment and published conditions; compare specialized builds and test performance in game.','muted'));
  if(state.settings.identity?.experience==='new')card.append(notice('This is a target loadout. Check the Exotic and ability unlocks in Destiny, practice the available abilities, then use the farm plan for missing gear.'));
  card.append(Learning.help(learningCtx,recipe));
  card.append(append(el('div',null,'row direction-actions'),button('Create this build',()=>ctx.create(recipe.id,settings),'primary'),button('Farm missing gear',()=>ctx.farm(direction,settings)),button('Why these choices?',()=>ctx.explainDirection(direction,settings),'ghost'),direction.ownedAnchor?chip('Exotic owned','green'):null));
@@ -74,7 +78,7 @@ function render(container,ctx){
  columns.append(gear,loop);card.append(columns);
  const details=el('details',null,'guide-details');details.append(el('summary','Details'),el('p',recipe.why),...recipe.cautions.map(s=>el('p',s,'muted')),el('p','Other choices: '+recipe.optional.join(' · '),'muted'),button('Inspect exotic',()=>inspect(armor),'ghost'));
  if(direction.unassigned.length)details.append(el('p','Review: '+direction.unassigned.map(x=>x.name+' ('+x.reason+')').join('; '),'muted'));
- const sources=el('details');sources.append(el('summary','Sources'),el('p',D.intrinsic(armor)),el('small',(settings.goal==='pvp'?'Curated Crucible direction':'Curated PvE direction')+' · Bungie manifest '+catalog.version));
+ const sources=el('details');sources.append(el('summary','Sources'),el('p',D.intrinsic(armor)),el('small',(recipe.foundation?'Foundational build':settings.goal==='pvp'?'Curated Crucible direction':'Curated PvE direction')+' · Bungie manifest '+catalog.version));
  for(const url of recipe.sources)sources.append(button('Bungie notes',()=>ctx.open(url),'ghost'));details.append(sources);card.append(details);container.append(card);
  if(result.directions.length>1)container.append(field('Try another build',select(result.directions.map((d,i)=>[d.recipe.id,(i===0?'Recommended: ':'')+d.recipe.title]),direction.recipe.id,v=>change('directionId',v))));
 }

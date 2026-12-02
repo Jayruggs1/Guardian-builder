@@ -1018,7 +1018,8 @@ function armorPlan(catalog,direction,options={},inventory=[]){
  const rec=A.recommend(catalog,{...options,farmAccess:options.farmAccess||'easy',classType:direction.recipe.classType,goal:options.goal||direction.goal||direction.recipe.goals[0],recipe:direction.recipe,abilities:direction.abilities,exotic:direction.armor,weapon,weaponPerks:target?.perks||[]},inventory)[0];
  const preferred=(catalog.sets||[]).find(s=>s.name===direction.recipe.preferredSet);
  const hash=options.armorSetHash||preferred?.hash||rec?.hash;if(!hash)return null;
- return A.plan(catalog,hash,direction.recipe.classType,Number(options.armorPieces)||rec?.recommendedPieces||4,direction.armor,inventory);
+ const count=Number(options.armorPieces)||(Number(hash)===preferred?.hash?4:Number(hash)===rec?.hash?rec.recommendedPieces:4);
+ return A.plan(catalog,hash,direction.recipe.classType,count,direction.armor,inventory);
 }
 function wishlistTargets(catalog,direction,inventory=[],options={}){
  const owned=new Set(inventory.map(i=>i.hash)),targets=[];

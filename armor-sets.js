@@ -175,7 +175,7 @@ function recommend(catalog,options={},inventory=[]){
  if(p.types&&!p.types.some(t=>types.some(k=>norm(k).includes(norm(t)))))continue;
  if(p.damage&&!p.damage.includes(weapon?.damage))continue;
  const synergy=setSynergy(catalog,set,recipe);
- const matches=p.tags.filter(t=>t===goal||t===secondary);
+ const matches=p.tags.filter(t=>t===goal||t===secondary);if(recipe.preferredSet===set.name&&synergy)matches.push('featured-set');
  const isPvp=['Crucible','Trials','Iron Banner'].includes(set.farm.type);
  if(goal!=='pvp'&&isPvp)continue;
  if(options.farmAccess==='easy'&&['Raid','Dungeon'].includes(set.farm.type))continue;

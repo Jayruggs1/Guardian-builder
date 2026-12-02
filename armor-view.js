@@ -32,8 +32,9 @@ function recommended(container,direction,settings,ctx){
  const recommendations=ctx.A.recommend(ctx.catalog,{...settings,recipe:direction.recipe,abilities:direction.abilities,exotic:direction.armor,weapon,weaponPerks:target?.perks||[],limit:3},ctx.state.inventory);
  const all=ctx.A.list(ctx.catalog,settings.classType,ctx.state.inventory);
  let selected=all.find(s=>s.hash===Number(settings.armorSetHash));
+ if(!selected&&!settings.armorSetHash&&direction.recipe.preferredSet)selected=recommendations.find(s=>s.name===direction.recipe.preferredSet)||all.find(s=>s.name===direction.recipe.preferredSet);
  if(!selected)selected=recommendations[0];if(!selected){container.append(ctx.empty('No checked armor match for these preferences. Browse Armor sets to compare the available bonuses.'),ctx.button('Browse armor sets',()=>ctx.browseSets()));return null;}
- const count=Number(settings.armorPieces)||selected.recommendedPieces||recommendations.find(r=>r.hash===selected.hash)?.recommendedPieces||4;
+ const count=Number(settings.armorPieces)||(selected.name===direction.recipe.preferredSet?4:selected.recommendedPieces||recommendations.find(r=>r.hash===selected.hash)?.recommendedPieces||4);
  let plan;try{plan=ctx.A.plan(ctx.catalog,selected.hash,settings.classType,count,direction.armor,ctx.state.inventory);}catch(e){container.append(ctx.notice(e.message));return null;}
  const box=ctx.el('section',null,'armor-recommendation');
  if(direction.recipe.preferredSet)box.append(ctx.notice('This featured loop requires four '+direction.recipe.preferredSet+' pieces for its detonation.'));
